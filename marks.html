@@ -104,6 +104,32 @@ table.g td.tot{font-weight:700;padding:6px 8px;background:#fafafa}
   #printArea .sheet{display:grid;grid-template-columns:85.6mm 85.6mm;grid-auto-rows:54mm;gap:2.5mm 4mm;justify-content:center}
 }
 @media (max-width:640px){main{padding:10px}table.g .nm{min-width:118px;max-width:150px}header .brand small{display:none}table.g input{width:54px}.card{padding:13px}}
+
+/* v14 NAVY PRO – same look as the School Manager */
+:root{--ink:#14213D;--mut:#5B6B85;--line:#D5DDEA;--bg:#F3F5F9;--dark:#0F1E3D;--gold:#F2B705;--blue:#1F5FBF;--ok:#2E7D32}
+html,body{font-family:Arial,Helvetica,sans-serif}
+header{background:#fff;color:var(--ink);border-top:5px solid var(--gold);border-bottom:3px solid var(--gold);box-shadow:0 2px 8px #0f1e3d14;padding:10px 18px}
+header .brand b{font-size:18px;color:var(--dark);letter-spacing:.3px}
+header .brand small{color:var(--mut);font-weight:600}
+.pill{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.pill.ok i{background:#22a35a}.pill.off i{background:#d93025}
+.hbtn{color:var(--dark);border:1px solid var(--line);background:#fff;font-weight:700}
+.hbtn:hover{background:#FFF7DB}
+#hUser{background:#C0392B;color:#fff;border-color:#C0392B}
+.card{border:1px solid #E1E7F0;border-radius:12px;box-shadow:0 2px 10px #0f1e3d0f}
+h1,h2{color:var(--dark)}
+h2.ttl{border-left:5px solid var(--gold);padding-left:10px}
+.btn{background:var(--blue)}.btn.gold{background:var(--gold);color:var(--dark)}
+.tabs button{background:#E6EBF3;color:var(--dark)}
+.tabs button.on{background:var(--dark);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+table.g thead th{background:#DDE7F4;color:var(--dark);border-color:#96AAC8}
+table.g thead .nm{background:#DDE7F4}
+table.g th.grp{background:var(--dark);color:#fff}
+table.g th.grp.t{background:var(--blue);color:#fff}
+table.g tbody tr:nth-child(even) td{background:#F7F9FC}
+table.g tbody tr:hover td{background:#FFF7DB}
+table.g td.tot{background:#EEF3FA;color:var(--dark)}
+.toast{background:var(--dark)}
 </style>
 </head>
 <body>
@@ -376,7 +402,7 @@ function renderMarks(nav){
   }
   h+='<div class="gridwrap"><table class="g" id="grid">'+gridHead(cc,subj,term)+'<tbody>'+gridBody(cc,subj,term)+'</tbody></table></div>'+
      '<div class="stat" id="gstat"></div>'+
-     '<p class="small muted">Type the mark and press Enter to go down. Set the <b>Max</b> and <b>Type</b> for each task in the grey rows first. A red cell is above the Max.</p></div>';
+     '<p class="small muted">Type the mark and press Enter to go down. Set the <b>Max</b> and <b>Type</b> for each task in the blue rows at the top first. A red cell is above the Max.</p></div>';
   $('#main').innerHTML=h;bindMarks();bindGrid(cc,subj,term);gstat(cc,subj,term);
 }
 function slotsOf(term){var s=(term-1)*8;return [0,1,2,3,4,5,6,7].map(function(i){return s+i+1})}
@@ -420,7 +446,7 @@ function bindGrid(cc,subj,term){
       if(v!==null&&v<=0){toast('Max must be above 0.',1);el.value=el.dataset.old||'';return}
       addChange({kind:'max',cc:cc,subj:subj,slot:n,value:v});el.classList.add('pend');markOver(cc,subj,term);gstat(cc,subj,term);return}
     var mx=t.max[n-1];
-    if(v!==null&&(mx==null||mx==='')){toast('Set the Max for '+slotLabel(n)+' first (grey row at the top).',1);el.value=el.dataset.old||'';return}
+    if(v!==null&&(mx==null||mx==='')){toast('Set the Max for '+slotLabel(n)+' first (blue row at the top).',1);el.value=el.dataset.old||'';return}
     if(v!==null&&v>Number(mx)){toast('The Max for '+slotLabel(n)+' is '+mx+'. This mark is too high.',1);el.value=el.dataset.old||'';return}
     addChange({kind:'mark',cc:cc,subj:subj,slot:n,sid:el.dataset.id,value:v});
     el.classList.add('pend');el.classList.remove('over');rowTotals(cc,subj,term,el.dataset.id);gstat(cc,subj,term);

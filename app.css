@@ -198,3 +198,133 @@ a.btn{text-decoration:none}
 .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.wk div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:70px;font-size:12px}
 .wk div.today{border:2px solid var(--acc)}.wk b{display:block;font-size:11px;color:var(--muted)}.wk span{display:block;background:#eef3fb;border-left:3px solid #2f5597;margin-top:3px;padding:2px 4px;border-radius:4px}
 @media print{.xl,.xsheet{border:0}.xp{display:none}.xt2 th.xd{background:#262626!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* =====================================================================
+   v14  NAVY PRO – the same design as the Excel workbook (Mougulu style)
+   navy sidebar that stays in place, white pages, gold for the page you
+   are on, pale-blue table headings, neat cards, printouts with logos
+   ===================================================================== */
+:root{--navy:#0F1E3D;--navy2:#1E305A;--navy3:#2D4273;--gold:#F2B705;--blue:#1F5FBF;--teal:#0E8A7E;--green:#2E7D32;--red:#C0392B;--orange:#E67E22;
+  --bg:#F3F5F9;--card:#fff;--card2:#F8FAFD;--line:#CBD5E1;--line2:#E2E8F0;--ink:#1F2937;--muted:#64748B;--dim:#94A3B8;--acc:var(--blue);--ok:var(--green);--bad:var(--red);--head:#DDE7F4;--sideink:#E6ECF6}
+html,body{background:var(--bg);color:var(--ink)}
+.app{grid-template-columns:248px 1fr}
+/* sidebar: navy, fixed, rounded buttons */
+.side{background:var(--navy);border-right:0;padding:14px 12px 12px;gap:4px;box-shadow:2px 0 8px rgba(15,30,61,.18)}
+.brand{border-bottom:1px solid var(--navy3);padding:2px 0 12px;margin-bottom:4px}
+.brand img{width:84px}
+.brand b{color:var(--gold);font-size:14px;letter-spacing:.8px}
+.brand small{color:#BECDE6;font-size:11.5px}
+.sec{color:#8FA3C4;font-size:10.5px;letter-spacing:1.4px;margin:12px 6px 4px}
+.nav{background:var(--navy2);color:var(--sideink);border-radius:8px;padding:8px 10px;font-size:14px;margin:1px 0;transition:background .12s}
+.nav img.ico{width:22px;height:22px}
+.nav:hover{background:var(--navy3)}
+.nav.on{background:var(--gold);color:var(--navy);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#bOut{background:var(--red);color:#fff}
+#bOut:hover{background:#a93226}
+#bSync{background:var(--green);color:#fff}
+#bSync:hover{background:#256628}
+.owner{border-top:1px solid var(--navy3);color:#BECDE6;background:var(--navy2);border-radius:8px;padding:10px;margin-top:12px}
+.owner b{color:var(--gold)}
+/* top bar: white with a gold line, navy title */
+.top{background:#fff;color:var(--ink);border-top:4px solid var(--gold);border-bottom:3px solid var(--blue);box-shadow:0 1px 4px rgba(15,30,61,.08);padding:8px 18px}
+.top h1{color:var(--navy);font-size:19px}
+.top .sub{color:var(--muted);font-weight:700}
+.pill{background:var(--card2);color:var(--navy);border:1px solid var(--line)}
+.pill.on i{background:#22A55A}.pill.off i{background:#E0A400}
+.burger{background:var(--navy);color:#fff}
+/* page */
+.content{background:var(--bg);padding:16px 20px}
+.crumb{color:var(--muted)}
+.ttl{color:var(--navy);font-size:23px;border-left:6px solid var(--gold);padding-left:10px}
+.lead{color:var(--muted)}
+/* buttons */
+.btn{background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:14px;box-shadow:0 1px 2px rgba(15,30,61,.06)}
+.btn:hover{border-color:var(--blue);background:#F5F8FD}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#184f9f}
+.btn.ok{background:var(--green);border-color:var(--green);color:#fff}
+.btn.bad{background:var(--red);border-color:var(--red);color:#fff}
+.bar{background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px;box-shadow:0 1px 2px rgba(15,30,61,.05)}
+.bar input,.bar select{border-color:var(--line);border-radius:8px}
+.bar input:focus,.bar select:focus,.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid #9DB8E8;border-color:var(--blue)}
+/* KPI cards */
+.kpi{border:1px solid var(--line2);border-left:5px solid var(--c,var(--blue));border-radius:10px;box-shadow:0 2px 6px rgba(15,30,61,.07)}
+.kpi small{color:var(--muted)}
+.kpi b{color:var(--navy)}
+/* panels and section bars */
+.panel{border:1px solid var(--line2);border-radius:10px;box-shadow:0 2px 6px rgba(15,30,61,.06)}
+.panel h3{color:var(--navy);border-left-color:var(--c,var(--blue))}
+.sh{background:var(--navy);color:#fff;border-left:6px solid var(--c,var(--gold));border-radius:6px;letter-spacing:.6px}
+.group h4{color:var(--navy);border-bottom-color:var(--c,var(--blue))}
+/* module tiles */
+.tile{border:1px solid var(--line2);border-radius:10px;box-shadow:0 1px 3px rgba(15,30,61,.06);transition:transform .1s,box-shadow .1s}
+.tile:hover{border-color:var(--c,var(--blue));box-shadow:0 4px 12px rgba(15,30,61,.12);transform:translateY(-1px)}
+.tile b{color:var(--navy)}
+.tile .sq{border-radius:10px}
+/* sub-page menu */
+.subnav{border-color:var(--line2);box-shadow:0 1px 2px rgba(15,30,61,.05)}
+.subnav button{color:var(--navy)}
+.subnav button.on{background:var(--navy);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+/* tables: pale-blue headings, soft lines, zebra rows */
+.tbl th{background:var(--head);color:var(--navy);border:1px solid #96AAC8;font-weight:700}
+.tbl td{border:1px solid var(--line2)}
+.tbl tbody tr:nth-child(even) td{background:var(--card2)}
+.tbl tr:hover td{background:#FFF7DB}
+.tbl tr.tot td{background:var(--head);color:var(--navy);border-top:2px solid var(--navy)}
+.wrap{border:1px solid var(--line);border-radius:8px}
+.kv td{border-bottom:1px solid var(--line2)}
+/* forms */
+.modal{background:rgba(15,30,61,.55)}
+.modal .box{border-radius:12px;border-top:5px solid var(--gold)}
+.modal h2{color:var(--navy)}
+.form input,.form select,.form textarea{border-color:var(--line);border-radius:8px}
+.note{border-radius:8px}
+/* sign-in pages */
+.login{background:#E8ECF3}
+.login .box.lg2{border:1px solid #BEC8D7;border-radius:14px;box-shadow:0 10px 30px rgba(15,30,61,.15)}
+.lg2 .lgL{background:var(--navy)}
+.lg2 .lgL h2{color:var(--gold)}
+.lg2 .lgL .muted{color:#BECDE6}
+.lgRules{color:#BECDE6}
+.lg2 .lgR h2{color:var(--navy)}
+/* sheets drawn like Excel (assessment) */
+.xb1,.xbar{background:var(--navy)}
+.xb3{background:var(--navy2)}
+.xt{color:var(--navy)}
+.xt2 th{background:var(--head);color:var(--navy);border-color:#96AAC8}
+.xt2 th.xd{background:var(--navy)}.xt2 th.xdh{background:var(--navy2)}
+.xt2 tr.xtot td{background:var(--head)}
+/* messages */
+.msg{border-color:var(--line2);border-left-color:var(--c,var(--blue));box-shadow:0 1px 3px rgba(15,30,61,.06)}
+.msg.unread{background:#FFF8E1}
+.wk div.today{border-color:var(--gold)}
+.wk span{background:#EEF3FB;border-left-color:var(--blue)}
+.toast{background:var(--navy)}
+/* ---------- PRINT: a proper school printout with both logos ---------- */
+.pfoot{display:none}
+@media print{
+  @page{size:A4;margin:12mm 10mm 14mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  .content{background:#fff;padding:0}
+  .bar{display:none!important}
+  .phead{display:grid!important;grid-template-columns:70px 1fr 70px;align-items:center;gap:10px;border-top:5px solid #0F1E3D;border-bottom:2px solid #0F1E3D;padding:8px 0;margin-bottom:12px}
+  .phead img{width:68px;height:68px;object-fit:contain}
+  .phead .pmid{text-align:center}
+  .phead .p1{font-size:10px;letter-spacing:.8px;color:#475569}
+  .phead .p2{font:700 19px Georgia,'Times New Roman',serif;color:#0F1E3D;letter-spacing:.6px}
+  .phead .p3{font-size:10px;color:#475569}
+  .phead .p4{display:inline-block;margin-top:5px;background:#0F1E3D;color:#fff;font-weight:700;font-size:12px;letter-spacing:.6px;padding:3px 12px;border-radius:3px;text-transform:uppercase}
+  .pfoot{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9px;color:#64748B;border-top:1px solid #CBD5E1;padding-top:3px}
+  .ttl,.crumb,.lead{display:none}
+  .kpi,.panel,.tile{box-shadow:none;border:1px solid #CBD5E1}
+  .tbl{font-size:11px}
+  .tbl thead{display:table-header-group}
+  .tbl tr{page-break-inside:avoid}
+  .tbl th{background:#DDE7F4!important;color:#0F1E3D!important;border:1px solid #96AAC8}
+  .tbl td{border:1px solid #CBD5E1}
+  .sh{background:#0F1E3D!important;color:#fff!important}
+}
+@media (max-width:900px){.content{padding:12px}.bar{padding:6px}}
+@media (max-width:900px){.top h1{font-size:15px;white-space:nowrap}.top>div{min-width:0;overflow:hidden}.ttl{font-size:20px}}
+@media (max-width:900px){.app{grid-template-columns:1fr}}

@@ -4,7 +4,7 @@
  * Icons: Microsoft Fluent Emoji (MIT licence). */
 (function () {
 'use strict';
-var VERSION = '13.0';
+var VERSION = '14.0';
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -83,10 +83,10 @@ window.addEventListener('offline', function () { setOnline(false); });
 setInterval(function () { if (OUTBOX.length) flush(); }, 60000);
 
 /* ------------------------------------------------------------------ modules */
-var C = { home: '#E46C0A', stu: '#D86B1E', asm: '#1F6FB2', tch: '#7030A0', fin: '#2E8B57', rpt: '#8B1A1A', adm: '#2F5597', inv: '#138D8D', oth: '#7A4E2D' };
+var C = { home: '#F2B705', stu: '#0E8A7E', asm: '#1F5FBF', tch: '#6B3FA0', fin: '#2E7D32', rpt: '#C0392B', adm: '#475569', inv: '#0F766E', oth: '#E67E22' };
 var MODS = [
   { id: 'home', label: 'Dashboard', icon: 'house', c: C.home, sub: 'Overview of the school' },
-  { id: 'messages', label: 'Messages', icon: 'envelope_with_arrow', c: '#2F5597', sub: 'Messages & this week\'s schedule' },
+  { id: 'messages', label: 'Messages', icon: 'envelope_with_arrow', c: '#1E305A', sub: 'Messages & this week\'s schedule' },
   { id: 'students', label: 'Students', icon: 'student', c: C.stu, sub: 'Student database', need: 'admin' },
   { id: 'assess', label: 'Assessment', icon: 'bar_chart', c: C.asm, sub: 'Results, marks entry, ID cards' },
   { id: 'Staff', label: 'Teachers', icon: 'teacher', c: C.tch, sub: 'Staff details & postings', need: 'admin' },
@@ -275,7 +275,11 @@ function render(dash) {
   PAGE = 'home'; pageHome(dash);
 }
 function head(icon, title, crumb, lead) {
-  return '<div class="phead"><img src="img/school.png" alt=""><div><b>TOM HOEY PRIMARY SCHOOL</b><br>' + esc(title) + '</div></div>' +
+  var dt = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });
+  return '<div class="phead"><img src="img/school.png" alt=""><div class="pmid"><div class="p1">WESTERN PROVINCIAL ADMINISTRATION – DIVISION OF EDUCATION</div>' +
+    '<div class="p2">TOM HOEY PRIMARY SCHOOL</div><div class="p3">Mougulu, Bedamuni LLG, Middle Fly District, Western Province · School code 71-207</div>' +
+    '<div class="p4">' + esc(title) + '</div></div><img src="img/province.png" alt=""></div>' +
+    '<div class="pfoot">Printed ' + dt + '  ·  THPS School Manager v' + VERSION + '  ·  Tom Hoey Primary School</div>' +
     '<div class="crumb noprint">Home  ›  ' + esc(crumb) + '</div><h2 class="ttl">' + ico(icon) + esc(title) + '</h2>' + (lead ? '<p class="lead">' + lead + '</p>' : '');
 }
 
@@ -387,16 +391,16 @@ function summaryFor(name, rows) {
     var rin = 0, rout = 0, cash = 0, bank = 0, months = []; for (var i = 0; i < 12; i++) months.push({ i: 0, o: 0 });
     rows.forEach(function (r) { var c = Number(r.Cash) || 0, b = Number(r.Bank) || 0, s = r.Kind === 'Payment' ? -1 : 1, mo = (Number(String(r.Date).slice(5, 7)) || 1) - 1;
       if (s > 0) { rin += c + b; months[mo].i += c + b; } else { rout += c + b; months[mo].o += c + b; } cash += s * c; bank += s * b; });
-    return '<div class="kpis"><div class="kpi" style="--c:#2E8B57"><small>RECEIPTS</small><b>' + money(rin) + '</b><span>this year</span>' + ico('inbox_tray') + '</div>' +
+    return '<div class="kpis"><div class="kpi" style="--c:#2E7D32"><small>RECEIPTS</small><b>' + money(rin) + '</b><span>this year</span>' + ico('inbox_tray') + '</div>' +
       '<div class="kpi" style="--c:#B22222"><small>PAYMENTS</small><b>' + money(rout) + '</b><span>this year</span>' + ico('outbox_tray') + '</div>' +
       '<div class="kpi" style="--c:#E9B949"><small>CASH ON HAND</small><b>' + money(cash) + '</b><span>receipts less payments</span>' + ico('coin') + '</div>' +
-      '<div class="kpi" style="--c:#2F80ED"><small>CASH AT BANK</small><b>' + money(bank) + '</b><span>receipts less payments</span>' + ico('bank') + '</div></div>' +
-      '<div class="panel noprint" style="--c:#2E8B57"><h3>' + ico('chart_increasing') + 'Receipts vs payments by month</h3>' + bars(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        [{ name: 'Receipts', color: '#2E8B57', data: months.map(function (m) { return m.i; }) }, { name: 'Payments', color: '#E46C0A', data: months.map(function (m) { return m.o; }) }], { k: true, h: 180 }) + '</div>';
+      '<div class="kpi" style="--c:#1F5FBF"><small>CASH AT BANK</small><b>' + money(bank) + '</b><span>receipts less payments</span>' + ico('bank') + '</div></div>' +
+      '<div class="panel noprint" style="--c:#2E7D32"><h3>' + ico('chart_increasing') + 'Receipts vs payments by month</h3>' + bars(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        [{ name: 'Receipts', color: '#2E7D32', data: months.map(function (m) { return m.i; }) }, { name: 'Payments', color: '#E67E22', data: months.map(function (m) { return m.o; }) }], { k: true, h: 180 }) + '</div>';
   }
   if (name === 'Inventory') {
-    var CATS = [['Building', 'school', '#138D8D'], ['Furniture', 'building_construction', '#7A4E2D'], ['Stationery', 'pencil', '#E46C0A'],
-                ['Curriculum books', 'books', '#2F80ED'], ['Equipment', 'gear', '#5B4A9E'], ['Other', 'label', '#3A4250']];
+    var CATS = [['Building', 'school', '#0E8A7E'], ['Furniture', 'building_construction', '#7A4E2D'], ['Stationery', 'pencil', '#E67E22'],
+                ['Curriculum books', 'books', '#1F5FBF'], ['Equipment', 'gear', '#5B4A9E'], ['Other', 'label', '#3A4250']];
     var st = TV[name] || {};
     return '<div class="kpis">' + CATS.map(function (c) {
       var rs = rows.filter(function (r) { return (r.Category || 'Other') === c[0]; });
@@ -479,7 +483,7 @@ function printOne(name, r) {
   var S = SCHEMA[name], w = window.open('', '_blank');
   if (!w) return toast('Allow pop-ups to print.', 1);
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(r.Title || S.title) + '</title><style>body{font:14px Arial;margin:24px;color:#000}h1{font-size:18px;margin:0}' +
-    '.h{display:flex;gap:14px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}.h img{height:70px}table{width:100%;border-collapse:collapse}td{border:1px solid #999;padding:8px;vertical-align:top}td:first-child{width:28%;font-weight:bold;background:#f2f2f2}' +
+    '.h{display:flex;gap:14px;align-items:center;border-top:5px solid #0F1E3D;border-bottom:2px solid #0F1E3D;padding:8px 0;margin-bottom:12px}h1{color:#0F1E3D}.h img{height:70px}table{width:100%;border-collapse:collapse}td{border:1px solid #999;padding:8px;vertical-align:top}td:first-child{width:28%;font-weight:bold;background:#DDE7F4;color:#0F1E3D}' +
     '.sig{margin-top:50px;display:flex;justify-content:space-between}.sig div{border-top:1px solid #000;width:40%;padding-top:4px;text-align:center}</style></head><body>' +
     '<div class="h"><img src="' + location.href.replace(/[^/]*$/, '') + 'img/school.png"><div><h1>TOM HOEY PRIMARY SCHOOL</h1>Mougulu, Middle Fly District, Western Province<br><b>' + esc((r.Type || '') + ' REPORT').toUpperCase() + '</b></div>' +
     '<img src="' + location.href.replace(/[^/]*$/, '') + 'img/province.png" style="margin-left:auto"></div><table>' +
@@ -626,13 +630,13 @@ function invHome(d) {
   var qty = I.reduce(function (t, r) { return t + N(r.Qty); }, 0), bad = I.filter(function (r) { return /^(poor|needs repair|condemned)$/i.test(r.Condition || ''); }).reduce(function (t, r) { return t + N(r.Qty); }, 0);
   var val = I.reduce(function (t, r) { return t + N(r.Value); }, 0), lines = S.filter(function (r) { return String(r.Item || '').trim(); }).length;
   var lowout = S.filter(function (r) { return r.Status === 'LOW' || r.Status === 'OUT'; }).length, avail = Cu.reduce(function (t, r) { return t + N(r.Available); }, 0);
-  var k = [['INFRASTRUCTURE ITEMS (QTY)', qty, I.length + ' records', '#138D8D', 'school'], ['NEEDING REPAIR', bad, 'Poor, needs repair or condemned', '#C0392B', 'warning'],
-           ['ASSET VALUE', money(val), 'Estimated value', '#2E8B57', 'coin'], ['STATIONERY LINES', lines, S.reduce(function (t, r) { return t + N(r.Balance); }, 0) + ' items in balance', '#E46C0A', 'pencil'],
-           ['LOW / OUT OF STOCK', lowout, 'Reorder these lines', '#B8860B', 'triangular_flag'], ['CURRICULUM BOOKS AVAILABLE', avail, Cu.length + ' titles', '#2F80ED', 'books']];
+  var k = [['INFRASTRUCTURE ITEMS (QTY)', qty, I.length + ' records', '#0E8A7E', 'school'], ['NEEDING REPAIR', bad, 'Poor, needs repair or condemned', '#C0392B', 'warning'],
+           ['ASSET VALUE', money(val), 'Estimated value', '#2E7D32', 'coin'], ['STATIONERY LINES', lines, S.reduce(function (t, r) { return t + N(r.Balance); }, 0) + ' items in balance', '#E67E22', 'pencil'],
+           ['LOW / OUT OF STOCK', lowout, 'Reorder these lines', '#B8860B', 'triangular_flag'], ['CURRICULUM BOOKS AVAILABLE', avail, Cu.length + ' titles', '#1F5FBF', 'books']];
   var main = '<div class="kpis">' + k.map(function (x) { return '<div class="kpi" style="--c:' + x[3] + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span>' + ico(x[4]) + '</div>'; }).join('') + '</div>';
   // Infrastructure by category and condition
   var tq = [0, 0, 0, 0, 0, 0];
-  main += '<div class="panel" style="--c:#138D8D"><div class="sh">Infrastructure by category and condition</div><div class="wrap" style="max-height:none"><table class="tbl x"><thead><tr><th>Category</th><th style="text-align:right">Qty</th><th style="text-align:right">Good</th><th style="text-align:right">Fair</th><th style="text-align:right">Poor</th><th style="text-align:right">Needs repair</th><th style="text-align:right">Value (K)</th></tr></thead><tbody>' +
+  main += '<div class="panel" style="--c:#0E8A7E"><div class="sh">Infrastructure by category and condition</div><div class="wrap" style="max-height:none"><table class="tbl x"><thead><tr><th>Category</th><th style="text-align:right">Qty</th><th style="text-align:right">Good</th><th style="text-align:right">Fair</th><th style="text-align:right">Poor</th><th style="text-align:right">Needs repair</th><th style="text-align:right">Value (K)</th></tr></thead><tbody>' +
     INFRA_CAT.map(function (c) {
       var rs = I.filter(function (r) { return r.Category === c; }), q = function (cond) { return rs.filter(function (r) { return !cond || String(r.Condition).toLowerCase() === cond.toLowerCase(); }).reduce(function (t, r) { return t + N(r.Qty); }, 0); };
       var v = [q(''), q('Good'), q('Fair'), q('Poor'), q('Needs Repair'), rs.reduce(function (t, r) { return t + N(r.Value); }, 0)];
@@ -641,7 +645,7 @@ function invHome(d) {
     }).join('') + '<tr class="tot"><td>Total</td>' + tq.slice(0, 5).map(function (x) { return '<td class="n">' + x + '</td>'; }).join('') + tdn(tq[5], 1) + '</tr></tbody></table></div></div>';
   // stationery by category
   var ts = [0, 0, 0, 0];
-  main += '<div class="panel" style="--c:#E46C0A"><div class="sh">School basic stationeries by category</div><table class="tbl x"><thead><tr><th>Category</th><th style="text-align:right">Lines</th><th style="text-align:right">Balance qty</th><th style="text-align:right">Low / out</th><th style="text-align:right">Value (K)</th></tr></thead><tbody>' +
+  main += '<div class="panel" style="--c:#E67E22"><div class="sh">School basic stationeries by category</div><table class="tbl x"><thead><tr><th>Category</th><th style="text-align:right">Lines</th><th style="text-align:right">Balance qty</th><th style="text-align:right">Low / out</th><th style="text-align:right">Value (K)</th></tr></thead><tbody>' +
     STN_CAT.map(function (c) {
       var rs = S.filter(function (r) { return r.Category === c && String(r.Item || '').trim(); });
       var v = [rs.length, rs.reduce(function (t, r) { return t + N(r.Balance); }, 0), rs.filter(function (r) { return r.Status === 'LOW' || r.Status === 'OUT'; }).length, rs.reduce(function (t, r) { return t + N(r.StockValue); }, 0)];
@@ -650,15 +654,15 @@ function invHome(d) {
     }).join('') + '<tr class="tot"><td>Total</td><td class="n">' + ts[0] + '</td><td class="n">' + ts[1] + '</td><td class="n">' + ts[2] + '</td>' + tdn(ts[3], 1) + '</tr></tbody></table></div>';
   // curriculum by subject
   var tc = [0, 0, 0, 0, 0];
-  main += '<div class="panel" style="--c:#2F80ED"><div class="sh">Curriculum materials by subject</div><table class="tbl x"><thead><tr><th>Subject</th><th style="text-align:right">Titles</th><th style="text-align:right">Received</th><th style="text-align:right">Issued</th><th style="text-align:right">Damaged / lost</th><th style="text-align:right">Available</th></tr></thead><tbody>' +
+  main += '<div class="panel" style="--c:#1F5FBF"><div class="sh">Curriculum materials by subject</div><table class="tbl x"><thead><tr><th>Subject</th><th style="text-align:right">Titles</th><th style="text-align:right">Received</th><th style="text-align:right">Issued</th><th style="text-align:right">Damaged / lost</th><th style="text-align:right">Available</th></tr></thead><tbody>' +
     SUBJECTS.map(function (c) {
       var rs = Cu.filter(function (r) { return r.Subject === c; }), sm = function (f) { return rs.reduce(function (t, r) { return t + N(r[f]); }, 0); };
       var v = [rs.length, sm('Received'), sm('Issued'), sm('Damaged'), sm('Available')];
       v.forEach(function (x, i) { tc[i] += x; });
       return '<tr><td>' + esc(c) + '</td>' + v.map(function (x) { return '<td class="n">' + (x || '') + '</td>'; }).join('') + '</tr>';
     }).join('') + '<tr class="tot"><td>Total</td>' + tc.map(function (x) { return '<td class="n">' + x + '</td>'; }).join('') + '</tr></tbody></table></div>';
-  var byCond = CONDITION.slice(0, 4).map(function (c, i) { return { name: c, color: ['#2E8B57', '#E9B949', '#E46C0A', '#C0392B'][i], data: INFRA_CAT.map(function (cat) { return I.filter(function (r) { return r.Category === cat && String(r.Condition).toLowerCase() === c.toLowerCase(); }).reduce(function (t, r) { return t + N(r.Qty); }, 0); }) }; });
-  main += '<div class="panel noprint" style="--c:#138D8D"><h3>' + ico('bar_chart') + 'Infrastructure condition by category</h3>' + bars(INFRA_CAT.map(function (c) { return c.split(/[ /]/)[0].slice(0, 6); }), byCond, { stacked: true }) + '</div>';
+  var byCond = CONDITION.slice(0, 4).map(function (c, i) { return { name: c, color: ['#2E7D32', '#E9B949', '#E67E22', '#C0392B'][i], data: INFRA_CAT.map(function (cat) { return I.filter(function (r) { return r.Category === cat && String(r.Condition).toLowerCase() === c.toLowerCase(); }).reduce(function (t, r) { return t + N(r.Qty); }, 0); }) }; });
+  main += '<div class="panel noprint" style="--c:#0E8A7E"><h3>' + ico('bar_chart') + 'Infrastructure condition by category</h3>' + bars(INFRA_CAT.map(function (c) { return c.split(/[ /]/)[0].slice(0, 6); }), byCond, { stacked: true }) + '</div>';
   var side = '<div class="panel" style="--c:' + C.inv + '"><h3>' + ico('clipboard') + 'Summary</h3>' + kvTable([['Year shown', yearSel('ivY', d.years, IV.year)], ['Items needing repair', bad], ['Stationery low / out', lowout], ['Curriculum available', avail], ['Asset value', money(val)]]) + '</div>' +
     shortcuts([['data-ivgo="infra"', 'school', 'Infrastructure register'], ['data-ivgo="stat"', 'pencil', 'Stationery register'], ['data-ivgo="curr"', 'books', 'Curriculum register'], ['onclick="print()"', 'printer', 'Print summary']], C.inv) + ownerPanel();
   return lay(side, main);
@@ -808,8 +812,8 @@ function finSide(F, A, extra) {
     shortcuts([['data-fvgo="ccb"', 'ledger', 'CCB entry sheet'], ['data-fvgo="monthly"', 'calendar', 'Monthly summary'], ['data-fvgo="receipts"', 'receipt', 'Receipts register'], ['data-fvgo="setup"', 'gear', 'Setup & budget'], ['onclick="print()"', 'printer', 'Print this page'], ['data-modout="fin"', 'locked', 'Log out of Finance']], C.fin);
 }
 function finHome(F, A) {
-  var k = [['TOTAL REVENUE (INCL. BBF)', money(A.totIncome(1, 12)), 'Receipts + brought forward', '#2E8B57', 'inbox_tray'], ['TOTAL EXPENDITURE', money(A.totPay(1, 12)), 'All payments this year', '#C0392B', 'outbox_tray'],
-           ['CASH ON HAND', money(A.cashEnd(12)), 'Closing cash, December', '#E9B949', 'coin'], ['CASH AT BANK', money(A.bankEnd(12)), 'Closing bank, December', '#2F80ED', 'bank']];
+  var k = [['TOTAL REVENUE (INCL. BBF)', money(A.totIncome(1, 12)), 'Receipts + brought forward', '#2E7D32', 'inbox_tray'], ['TOTAL EXPENDITURE', money(A.totPay(1, 12)), 'All payments this year', '#C0392B', 'outbox_tray'],
+           ['CASH ON HAND', money(A.cashEnd(12)), 'Closing cash, December', '#E9B949', 'coin'], ['CASH AT BANK', money(A.bankEnd(12)), 'Closing bank, December', '#1F5FBF', 'bank']];
   var main = '<div class="kpis">' + k.map(function (x) { return '<div class="kpi" style="--c:' + x[3] + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span>' + ico(x[4]) + '</div>'; }).join('') + '</div>';
   var groups = [['SETUP & ENTRIES', [['ccb', 'ledger', 'CCB Entry Sheet', 'Combined cash book – add, change, delete'], ['setup', 'gear', 'Setup & Budget', 'School, bank, opening balances, SLIP budget']]],
                 ['RETURNS & REPORTS', [['monthly', 'calendar', 'Monthly Summary', 'Monthly financial return'], ['quarter', 'bar_chart', 'Quarterly Report', 'Termly financial report'], ['annual', 'page_facing_up', 'Annual Report', 'School annual financial report']]],
@@ -817,8 +821,8 @@ function finHome(F, A) {
   main += groups.map(function (g) { return '<div class="group" style="--c:' + C.fin + '"><h4>' + ico('money_bag') + g[0] + '</h4><div class="tiles">' + g[1].map(function (t) { return '<button class="tile" data-fvgo="' + t[0] + '" style="--c:' + C.fin + '"><span class="sq">' + ico(t[1]) + '</span><span><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></span></button>'; }).join('') + '</div></div>'; }).join('');
   var rin = [], rout = [], cb = [], bb = [];
   for (var m = 1; m <= 12; m++) { rin.push(A.totRec(m, m)); rout.push(A.totPay(m, m)); cb.push(A.cashEnd(m)); bb.push(A.bankEnd(m)); }
-  main += '<div class="panel" style="--c:#2E8B57"><h3>' + ico('chart_increasing') + 'Receipts vs payments by month</h3>' + bars(MON3.map(function (x) { return x.charAt(0); }), [{ name: 'Receipts', color: '#2E8B57', data: rin }, { name: 'Payments', color: '#E46C0A', data: rout }], { k: true, h: 190 }) + '</div>';
-  main += '<div class="panel" style="--c:#2F80ED"><h3>' + ico('bank') + 'Cash and bank balance by month</h3>' + bars(MON3.map(function (x) { return x.charAt(0); }), [{ name: 'Cash', color: '#E9B949', data: cb.map(function (v) { return Math.max(0, v); }) }, { name: 'Bank', color: '#2F80ED', data: bb.map(function (v) { return Math.max(0, v); }) }], { k: true, h: 190 }) + '</div>';
+  main += '<div class="panel" style="--c:#2E7D32"><h3>' + ico('chart_increasing') + 'Receipts vs payments by month</h3>' + bars(MON3.map(function (x) { return x.charAt(0); }), [{ name: 'Receipts', color: '#2E7D32', data: rin }, { name: 'Payments', color: '#E67E22', data: rout }], { k: true, h: 190 }) + '</div>';
+  main += '<div class="panel" style="--c:#1F5FBF"><h3>' + ico('bank') + 'Cash and bank balance by month</h3>' + bars(MON3.map(function (x) { return x.charAt(0); }), [{ name: 'Cash', color: '#E9B949', data: cb.map(function (v) { return Math.max(0, v); }) }, { name: 'Bank', color: '#1F5FBF', data: bb.map(function (v) { return Math.max(0, v); }) }], { k: true, h: 190 }) + '</div>';
   return lay(finSide(F, A) + ownerPanel(), main);
 }
 function finCCB(F, A) {
@@ -835,11 +839,11 @@ function finCCB(F, A) {
   });
   body += '<tr class="tot"><td colspan="8">Totals' + (FV.mf ? ' – ' + MONTHS[FV.mf - 1] : '') + '</td>' + tdn(tot[0], 1) + tdn(tot[1], 1) + tdn(tot[2], 1) + '<td></td>' + tdn(tot[3], 1) + tdn(tot[4], 1) + tdn(tot[5], 1) + '<td colspan="4"></td></tr>';
   var main = '<div class="kpis"><div class="kpi" style="--c:#E9B949"><small>CASH ON HAND</small><b>' + money(A.cashEnd(12)) + '</b><span>after every entry of ' + FV.year + '</span>' + ico('coin') + '</div>' +
-    '<div class="kpi" style="--c:#2F80ED"><small>CASH IN BANK</small><b>' + money(A.bankEnd(12)) + '</b><span>after every entry of ' + FV.year + '</span>' + ico('bank') + '</div>' +
-    '<div class="kpi" style="--c:#2E8B57"><small>TOTAL</small><b>' + money(A.cashEnd(12) + A.bankEnd(12)) + '</b><span>cash on hand + cash in bank</span>' + ico('money_bag') + '</div></div>';
+    '<div class="kpi" style="--c:#1F5FBF"><small>CASH IN BANK</small><b>' + money(A.bankEnd(12)) + '</b><span>after every entry of ' + FV.year + '</span>' + ico('bank') + '</div>' +
+    '<div class="kpi" style="--c:#2E7D32"><small>TOTAL</small><b>' + money(A.cashEnd(12) + A.bankEnd(12)) + '</b><span>cash on hand + cash in bank</span>' + ico('money_bag') + '</div></div>';
   main += '<div class="bar">' + yearSel('fY', F.years, FV.year) + '<select id="fMF"><option value="0">All months</option>' + MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (FV.mf === i + 1 ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' +
     '<input id="fQ" placeholder="Search payee, details, ref, area" value="' + esc(FV.q) + '"><button class="btn pri" id="fAdd">' + ico('plus') + 'New entry</button><button class="btn" onclick="print()">' + ico('printer') + 'Print cash book</button><button class="btn" id="fCsv">' + ico('outbox_tray') + 'Export (CSV)</button></div>';
-  main += '<div class="sh" style="--c:' + C.fin + '">CCB ENTRY SHEET – COMBINE CASH BOOK – ' + FV.year + '</div><div class="wrap" style="max-height:70vh"><table class="tbl x"><thead><tr><th colspan="8" class="grp" style="--c:#3A4250">Cash Journal</th><th colspan="4" class="grp" style="--c:#B8860B">Cash on hand Transaction</th><th colspan="4" class="grp" style="--c:#2F80ED">Cash in Bank Transaction</th><th></th><th class="grp" style="--c:#2E8B57">Total</th><th class="noprint"></th></tr><tr>' +
+  main += '<div class="sh" style="--c:' + C.fin + '">CCB ENTRY SHEET – COMBINE CASH BOOK – ' + FV.year + '</div><div class="wrap" style="max-height:70vh"><table class="tbl x"><thead><tr><th colspan="8" class="grp" style="--c:#3A4250">Cash Journal</th><th colspan="4" class="grp" style="--c:#B8860B">Cash on hand Transaction</th><th colspan="4" class="grp" style="--c:#1F5FBF">Cash in Bank Transaction</th><th></th><th class="grp" style="--c:#2E7D32">Total</th><th class="noprint"></th></tr><tr>' +
     ['Month', 'Date', 'Service Provider or Payee', 'Details or Description', 'Folio', 'No.', 'Reference Number', 'Area of Expenditure, Type of Income, Transfers & Bank Charge', 'Receipts', 'Payments', 'Withdraw (Bank to Cash)', 'Cash Balance', 'Receipts', 'Payments', 'Deposit (Cash to Bank)', 'Bank Balance', 'Bank Recon. (Y/N)', 'Running Balance']
       .map(function (x, i) { return '<th' + (i >= 8 && i !== 16 ? ' style="text-align:right"' : '') + '>' + x + '</th>'; }).join('') + '<th class="noprint"></th></tr></thead><tbody>' + body + '</tbody></table></div><p class="muted">' + n + ' entries shown · Folio I# = income, E# = expenditure, T# = transfer / bank charge.</p>';
   return main;
@@ -1074,7 +1078,7 @@ function pageAssess(keep) {
     if (AV.view === 'home') {
       var k = [['STUDENTS (ACTIVE)', act.length, act.filter(function (s) { return /^m/i.test(s.sex); }).length + ' boys · ' + act.filter(function (s) { return /^f/i.test(s.sex); }).length + ' girls', C.stu, 'busts_in_silhouette'],
                ['AVERAGE YEAR %', p1(avg('yr', S)), S.filter(function (s) { return /promote/i.test(s.result); }).length + ' promote · ' + S.filter(function (s) { return /repeat/i.test(s.result); }).length + ' repeat', C.asm, 'trophy'],
-               ['AP1  |  AP2  AVERAGE', p1(avg('ap1', S)) + '  |  ' + p1(avg('ap2', S)), 'Assessment periods 1 and 2 · ' + d.year, '#2E8B57', 'chart_increasing'],
+               ['AP1  |  AP2  AVERAGE', p1(avg('ap1', S)) + '  |  ' + p1(avg('ap2', S)), 'Assessment periods 1 and 2 · ' + d.year, '#2E7D32', 'chart_increasing'],
                ['TEACHERS & CLASSES', Object.keys(d.teachers).length, d.classes.length + ' classes', C.tch, 'teacher']];
       main += '<div class="kpis">' + k.map(function (x) { return '<div class="kpi" style="--c:' + x[3] + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span>' + ico(x[4]) + '</div>'; }).join('') + '</div>';
       var groups = [['MARKS & ASSESSMENT', [['marks.html', 'pencil', 'Marks Entry', 'Type marks for your class (works offline)'], ['@students', 'student', 'Student Entry', 'Add or correct students'], ['@studentdb', 'card_index', 'Student Database', 'Every student and their details'], ['@saps', 'trophy', 'SAPS', 'Subject assessment periodic sheet'], ['@sass', 'chart_increasing', 'SASS', 'Subject averages by class']]],
@@ -1082,8 +1086,8 @@ function pageAssess(keep) {
                     ['REPORT CARDS, ID CARDS & CERTIFICATES', [['@cards', 'page_facing_up', 'Report Cards', 'Open and print each student\'s report card'], ['marks.html', 'identification_card', 'ID Cards', 'Student and teacher ID cards with QR']]],
                     ['YEARLY SUMMARY', [['@transcript', 'memo', 'Transcript', 'One student, every subject'], ['@next', 'graduation_cap', 'Next Grade', 'Students who promote'], ['@repeat', 'counterclockwise_arrows_button', 'Repeat', 'Students who repeat'], ['@left', 'door', 'Left', 'Students who left'], ['@withdrawn', 'triangular_flag', 'Withdrawn', 'Students withdrawn']]]];
       main += groups.map(function (g) { return '<div class="group" style="--c:' + C.asm + '"><h4>' + ico('bar_chart') + g[0] + '</h4><div class="tiles">' + g[1].map(function (t) { return '<button class="tile" ' + (t[0].charAt(0) === '@' ? 'data-avgo="' + t[0].slice(1) + '"' : 'data-href="' + t[0] + '"') + ' style="--c:' + C.asm + '"><span class="sq">' + ico(t[1]) + '</span><span><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></span></button>'; }).join('') + '</div></div>'; }).join('');
-      main += '<div class="panel" style="--c:' + C.stu + '"><h3>' + ico('busts_in_silhouette') + 'Students by class (working year)</h3>' + bars(d.classes, [{ name: 'Boys', color: '#2F80ED', data: d.classes.map(function (c) { return act.filter(function (s) { return s.cc === c && /^m/i.test(s.sex); }).length; }) }, { name: 'Girls', color: '#E46C0A', data: d.classes.map(function (c) { return act.filter(function (s) { return s.cc === c && /^f/i.test(s.sex); }).length; }) }], { stacked: true }) + '</div>';
-      main += '<div class="panel" style="--c:' + C.asm + '"><h3>' + ico('chart_increasing') + 'Average % by grade – AP1 and AP2</h3>' + bars(GRADES.map(function (g) { return g.replace('Grade ', 'G'); }), [{ name: 'AP1 %', color: '#2F80ED', data: GRADES.map(function (g) { return avg('ap1', S.filter(function (s) { return s.grade === g; })); }) }, { name: 'AP2 %', color: '#2E8B57', data: GRADES.map(function (g) { return avg('ap2', S.filter(function (s) { return s.grade === g; })); }) }], { max: 100 }) + '</div>';
+      main += '<div class="panel" style="--c:' + C.stu + '"><h3>' + ico('busts_in_silhouette') + 'Students by class (working year)</h3>' + bars(d.classes, [{ name: 'Boys', color: '#1F5FBF', data: d.classes.map(function (c) { return act.filter(function (s) { return s.cc === c && /^m/i.test(s.sex); }).length; }) }, { name: 'Girls', color: '#E67E22', data: d.classes.map(function (c) { return act.filter(function (s) { return s.cc === c && /^f/i.test(s.sex); }).length; }) }], { stacked: true }) + '</div>';
+      main += '<div class="panel" style="--c:' + C.asm + '"><h3>' + ico('chart_increasing') + 'Average % by grade – AP1 and AP2</h3>' + bars(GRADES.map(function (g) { return g.replace('Grade ', 'G'); }), [{ name: 'AP1 %', color: '#1F5FBF', data: GRADES.map(function (g) { return avg('ap1', S.filter(function (s) { return s.grade === g; })); }) }, { name: 'AP2 %', color: '#2E7D32', data: GRADES.map(function (g) { return avg('ap2', S.filter(function (s) { return s.grade === g; })); }) }], { max: 100 }) + '</div>';
     } else if (AV.view === 'sass') {
       var cls = AV.cc === 'ALL' ? d.classes : [AV.cc];
       main += filt + shTitle('STUDENT ACADEMIC SUBJECT SUMMARY (SASS)');
@@ -1096,7 +1100,7 @@ function pageAssess(keep) {
         main += '<div class="panel" style="--c:' + C.asm + '"><h3>' + ico('school') + esc(c) + (d.teachers[c] ? ' – ' + esc(d.teachers[c]) : '') + ' · ' + list.length + ' students</h3><div class="wrap" style="max-height:none"><table class="tbl x"><thead><tr><th>Subject</th><th style="text-align:right">AP1 average</th><th style="text-align:right">AP2 average</th><th style="text-align:right">Passed AP2</th></tr></thead><tbody>' +
           names.map(function (n, i) { if (!n) return ''; var pass = list.filter(function (s) { var r = (d.reports[s.id] || {})[i + 1]; return r && r[1] != null && r[1] >= (d.passMark <= 1 ? d.passMark * 100 : d.passMark); }).length;
             return '<tr>' + td(esc(n)) + td(p1(a1[i]), 'n') + td(p1(a2[i]), 'n') + td(pass + ' / ' + list.length, 'n') + '</tr>'; }).join('') + '</tbody></table></div>' +
-          bars(names.map(function (n) { return String(n).slice(0, 6); }), [{ name: 'AP1 %', color: '#2F80ED', data: a1.map(function (x) { return x || 0; }) }, { name: 'AP2 %', color: '#2E8B57', data: a2.map(function (x) { return x || 0; }) }], { max: 100, h: 170 }) + '</div>';
+          bars(names.map(function (n) { return String(n).slice(0, 6); }), [{ name: 'AP1 %', color: '#1F5FBF', data: a1.map(function (x) { return x || 0; }) }, { name: 'AP2 %', color: '#2E7D32', data: a2.map(function (x) { return x || 0; }) }], { max: 100, h: 170 }) + '</div>';
       });
     } else if (AV.view === 'checks') {
       var cl = S.filter(inCls).sort(byClass);
@@ -1115,7 +1119,7 @@ function pageAssess(keep) {
           '<table class="tbl x"><thead><tr><th>#</th><th>Subject</th><th style="text-align:right">AP1 %</th><th style="text-align:right">AP2 %</th></tr></thead><tbody>' +
           (names2.length ? names2.map(function (n, i) { var r = rep[i + 1] || [null, null]; return n ? '<tr>' + td(i + 1) + td(esc(n)) + td(p1(r[0]), 'n') + td(p1(r[1]), 'n') + '</tr>' : ''; }).join('') : '<tr><td colspan="4" class="muted">No subject results for this grade.</td></tr>') +
           '<tr class="tot"><td></td><td>Total marks · AP1 ' + esc(st.t1 == null ? '' : st.t1) + ' · AP2 ' + esc(st.t2 == null ? '' : st.t2) + ' · Year ' + esc(st.ty == null ? '' : st.ty) + '</td>' + td(p1(st.ap1), 'n') + td(p1(st.ap2), 'n') + '</tr></tbody></table>' +
-          '<div class="kpis" style="margin-top:12px"><div class="kpi" style="--c:' + C.asm + '"><small>YEAR %</small><b>' + p1(st.yr) + '</b><span>Days absent AP1 ' + esc(st.abs1 || 0) + ' · AP2 ' + esc(st.abs2 || 0) + '</span></div><div class="kpi" style="--c:#2E8B57"><small>RESULT</small><b>' + esc(st.result || '–') + '</b><span>' + '<a href="#" data-rc="' + esc(st.id) + '" style="color:var(--gold)">Open report card</a>' + '</span></div></div>';
+          '<div class="kpis" style="margin-top:12px"><div class="kpi" style="--c:' + C.asm + '"><small>YEAR %</small><b>' + p1(st.yr) + '</b><span>Days absent AP1 ' + esc(st.abs1 || 0) + ' · AP2 ' + esc(st.abs2 || 0) + '</span></div><div class="kpi" style="--c:#2E7D32"><small>RESULT</small><b>' + esc(st.result || '–') + '</b><span>' + '<a href="#" data-rc="' + esc(st.id) + '" style="color:var(--gold)">Open report card</a>' + '</span></div></div>';
       } else main += '<p class="muted">No students.</p>';
     } else {
       var list = S, title = '';
@@ -1175,11 +1179,11 @@ function pageHome(d) {
        ['Other Forms', 'Forms registered this year', d.forms || 0, 'Staff & students'], ['School Reports', 'Reports saved in active year', d.reports, 'All modules']]
         .map(function (r) { return '<tr>' + td(esc(r[0])) + td(esc(r[1])) + td('<b>' + esc(r[2]) + '</b>', 'n') + td('<span class="muted">' + esc(r[3]) + '</span>') + '</tr>'; }).join('') + '</tbody></table></div>';
     main += '<div class="panel" style="--c:' + C.stu + '"><h3>' + ico('busts_in_silhouette') + 'Students by grade</h3>' +
-      bars(d.enrol.map(function (g) { return g.grade.replace('Grade ', 'G'); }), [{ name: 'Boys', color: '#2F80ED', data: d.enrol.map(function (g) { return g.m; }) }, { name: 'Girls', color: '#E46C0A', data: d.enrol.map(function (g) { return g.f; }) }], { stacked: true }) + '</div>';
+      bars(d.enrol.map(function (g) { return g.grade.replace('Grade ', 'G'); }), [{ name: 'Boys', color: '#1F5FBF', data: d.enrol.map(function (g) { return g.m; }) }, { name: 'Girls', color: '#E67E22', data: d.enrol.map(function (g) { return g.f; }) }], { stacked: true }) + '</div>';
     main += '<div class="panel" style="--c:' + C.asm + '"><h3>' + ico('chart_increasing') + 'Average % by grade – AP1 and AP2</h3>' +
-      bars(d.gradeAvg.map(function (g) { return g.grade.replace('Grade ', 'G'); }), [{ name: 'AP1 %', color: '#2F80ED', data: d.gradeAvg.map(function (g) { return g.ap1; }) }, { name: 'AP2 %', color: '#2E8B57', data: d.gradeAvg.map(function (g) { return g.ap2; }) }], { max: 100 }) + '</div>';
+      bars(d.gradeAvg.map(function (g) { return g.grade.replace('Grade ', 'G'); }), [{ name: 'AP1 %', color: '#1F5FBF', data: d.gradeAvg.map(function (g) { return g.ap1; }) }, { name: 'AP2 %', color: '#2E7D32', data: d.gradeAvg.map(function (g) { return g.ap2; }) }], { max: 100 }) + '</div>';
     if (fin) main += '<div class="panel" style="--c:' + C.fin + '"><h3>' + ico('money_bag') + 'Receipts vs payments ' + fin.year + '</h3>' +
-      bars(['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], [{ name: 'Receipts', color: '#2E8B57', data: fin.months.map(function (m) { return m.rin; }) }, { name: 'Payments', color: '#E46C0A', data: fin.months.map(function (m) { return m.rout; }) }], { k: true, h: 190 }) + '</div>';
+      bars(['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], [{ name: 'Receipts', color: '#2E7D32', data: fin.months.map(function (m) { return m.rin; }) }, { name: 'Payments', color: '#E67E22', data: fin.months.map(function (m) { return m.rout; }) }], { k: true, h: 190 }) + '</div>';
     var side = '<div id="homeMsg">' + homeMsgPanel() + '</div><div class="panel" style="--c:' + C.home + '"><h3>' + ico('spiral_calendar') + 'Today</h3>' + kvTable([['Date', new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
         ['Next event', nextEv ? esc(nextEv.title) + '<br><small class="muted">' + fmtDate(nextEv.date) + '</small>' : 'No upcoming events listed'], ['Days to go', days === null ? '' : days === 0 ? 'Today!' : days], ['Reports saved this year', d.reports], ['Waiting to upload', OUTBOX.length]]) + '</div>' +
       '<div class="panel" style="--c:' + C.home + '"><h3>' + ico('light_bulb') + 'Quick launch</h3>' +
@@ -1539,7 +1543,7 @@ function weekGrid(w) {
   return out;
 }
 function msgCard(m) {
-  return '<div class="msg' + (m.read ? '' : ' unread') + '" style="--c:' + (m.mine ? '#7A4E2D' : '#2F5597') + '"><h4>' + ico('envelope_with_arrow') + esc(m.title) + (m.read ? '' : ' <span class="tag new">new</span>') + '</h4>' +
+  return '<div class="msg' + (m.read ? '' : ' unread') + '" style="--c:' + (m.mine ? '#7A4E2D' : '#1E305A') + '"><h4>' + ico('envelope_with_arrow') + esc(m.title) + (m.read ? '' : ' <span class="tag new">new</span>') + '</h4>' +
     '<div class="meta">From <b>' + esc(m.fromName || m.from) + '</b> to <b>' + esc(m.to) + '</b> · ' + fmtDate(m.date) + '</div><p>' + esc(m.body) + '</p>' +
     (m.mine || (ME && ME.admin) ? '<div style="text-align:right"><button class="btn" data-mdel="' + esc(m.key) + '" style="padding:4px 10px;font-size:12px">' + ico('wastebasket') + 'Delete</button></div>' : '') + '</div>';
 }
@@ -1566,11 +1570,11 @@ function pageMessages() {
   var draw = function (d) {
     var unread = d.messages.filter(function (m) { return !m.read; }).map(function (m) { return m.key; });
     var h = head('envelope_with_arrow', 'Messages & This Week', 'Messages', 'Messages from the Head Teacher and staff, and the term dates, events and duties for this week and next. ' + (d._offline ? '<span style="color:#b35c00">Offline copy.</span>' : ''));
-    var main = '<div class="panel" style="--c:#2F5597"><h3>' + ico('spiral_calendar') + 'This week\'s schedule</h3>' + weekGrid(d.week) + '<p class="muted" style="font-size:12px;margin:6px 0 0">Add term dates, events and duties in <b>Admin Routines</b>.</p></div>';
+    var main = '<div class="panel" style="--c:#1E305A"><h3>' + ico('spiral_calendar') + 'This week\'s schedule</h3>' + weekGrid(d.week) + '<p class="muted" style="font-size:12px;margin:6px 0 0">Add term dates, events and duties in <b>Admin Routines</b>.</p></div>';
     main += '<div class="bar"><button class="btn pri" id="mNew">' + ico('plus') + 'New message</button><button class="btn" id="mBell">' + ico('warning') + 'Notifications on this device</button><span class="muted">' + d.messages.length + ' messages · ' + unread.length + ' new</span></div>';
     main += d.messages.length ? d.messages.map(msgCard).join('') : '<p class="muted">No messages yet.</p>';
-    var side = '<div class="panel" style="--c:#2F5597"><h3>' + ico('clipboard') + 'Summary</h3>' + kvTable([['Signed in as', esc(d.name || d.user)], ['New messages', unread.length], ['All messages', d.messages.length], ['Events this week', d.week ? d.week.events.filter(function (e) { return e.date < new Date(new Date(d.week.from).getTime() + 7 * 864e5).toISOString().slice(0, 10); }).length : 0]]) + '</div>' +
-      shortcuts([['data-go="Events"', 'spiral_calendar', 'Admin Routines'], ['data-go="home"', 'house', 'Main Home'], ['onclick="print()"', 'printer', 'Print']], '#2F5597');
+    var side = '<div class="panel" style="--c:#1E305A"><h3>' + ico('clipboard') + 'Summary</h3>' + kvTable([['Signed in as', esc(d.name || d.user)], ['New messages', unread.length], ['All messages', d.messages.length], ['Events this week', d.week ? d.week.events.filter(function (e) { return e.date < new Date(new Date(d.week.from).getTime() + 7 * 864e5).toISOString().slice(0, 10); }).length : 0]]) + '</div>' +
+      shortcuts([['data-go="Events"', 'spiral_calendar', 'Admin Routines'], ['data-go="home"', 'house', 'Main Home'], ['onclick="print()"', 'printer', 'Print']], '#1E305A');
     $('#page').innerHTML = h + lay(side, main);
     $$('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
     $('#mNew').onclick = function () { msgForm(d); };
@@ -1595,9 +1599,9 @@ function msgForm(d) {
 }
 function homeMsgPanel() {
   var d = MSG.d || ls(ckey('msgs'));
-  if (!d) return '<div class="panel" style="--c:#2F5597"><h3>' + ico('envelope_with_arrow') + 'Messages &amp; this week</h3><p class="muted">Loading…</p></div>';
+  if (!d) return '<div class="panel" style="--c:#1E305A"><h3>' + ico('envelope_with_arrow') + 'Messages &amp; this week</h3><p class="muted">Loading…</p></div>';
   var t = today(), wk = d.week ? d.week.events.filter(function (e) { return (e.end || e.date) >= t; }).slice(0, 4) : [];
-  return '<div class="panel" style="--c:#2F5597"><h3>' + ico('envelope_with_arrow') + 'Messages &amp; this week' + (d.unread ? '<span class="badge">' + d.unread + '</span>' : '') + '</h3>' +
+  return '<div class="panel" style="--c:#1E305A"><h3>' + ico('envelope_with_arrow') + 'Messages &amp; this week' + (d.unread ? '<span class="badge">' + d.unread + '</span>' : '') + '</h3>' +
     (d.messages.slice(0, 3).map(function (m) { return '<div style="border-bottom:1px solid #e1e4e8;padding:5px 0' + (m.read ? '' : ';font-weight:700') + '">' + esc(m.title) + '<br><small class="muted">' + esc(m.fromName || m.from) + ' · ' + fmtDate(m.date) + '</small></div>'; }).join('') || '<p class="muted">No messages.</p>') +
     '<div class="muted" style="font-size:12px;font-weight:700;margin-top:8px">THIS WEEK</div>' + (wk.length ? wk.map(function (e) { return '<div style="font-size:13px">' + fmtDate(e.date) + ' – <b>' + esc(e.title) + '</b></div>'; }).join('') : '<p class="muted" style="margin:2px 0">Nothing listed.</p>') +
     '<button class="btn" data-go="messages" style="margin-top:8px">' + ico('envelope_with_arrow') + 'Open messages</button></div>';
