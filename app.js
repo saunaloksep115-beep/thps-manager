@@ -246,17 +246,38 @@ function start(d) {
     '<span class="sp"></span><span class="pill" id="pill"></span><span class="pill">' + esc(MAIN.name || MAIN.user) + ' · ' + roleText() + '</span>' +
     '<img src="img/province.png" alt="" style="height:38px"></div><div class="content" id="page"></div></div></div>';
   $$('.nav[data-p]').forEach(function (b) { b.onclick = function () { go(b.dataset.p); }; });
-  $('#bOut').onclick = function () { signOut(); };
+  $('#bOut').onclick = function () { closeMenu(); signOut(); };
   if (!window._modout) { window._modout = 1; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-modout]'); if (b) moduleLogout(b.dataset.modout); }); }
   $('#bSync').onclick = function () { flush().then(function () { render(); toast(OUTBOX.length ? OUTBOX.length + ' change(s) still waiting' : 'Up to date'); }); };
-  $('#burger').onclick = function () { $('#side').classList.toggle('open'); };
+  // v14.1 phone menu: closes with the X button, a tap outside it, or the phone's Back button
+  if (!document.getElementById('mnuCss')) { var st = document.createElement('style'); st.id = 'mnuCss';
+    st.textContent = '.scrim{display:none}.sideX{display:none}@media (max-width:900px){.scrim{position:fixed;inset:0;background:rgba(15,30,61,.45);z-index:24}.scrim.on{display:block}' +
+      '.side{width:min(82vw,300px)!important}.sideX{display:flex;align-self:flex-end;align-items:center;justify-content:center;width:40px;height:40px;margin:-4px -2px 2px 0;border:0;border-radius:10px;background:#1E305A;color:#fff;font-size:22px;font-weight:700;cursor:pointer}}';
+    document.head.appendChild(st); }
+  $('#side').insertAdjacentHTML('afterbegin', '<button class="sideX" id="sideX" aria-label="Close menu">✕</button>');
+  var oldSc = document.getElementById('scrim'); if (oldSc) oldSc.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="scrim" id="scrim"></div>');
+  $('#burger').onclick = function () { $('#side').classList.contains('open') ? closeMenu() : openMenu(); };
+  $('#sideX').onclick = function () { closeMenu(); };
+  $('#scrim').onclick = function () { closeMenu(); };
   setOnline(!d._offline);
   flush();
   startMessages();
   render(d);
 }
+function openMenu() {
+  $('#side').classList.add('open'); var sc = $('#scrim'); if (sc) sc.classList.add('on');
+  try { if (!history.state || !history.state.menu) history.pushState({ menu: 1 }, ''); } catch (e) {}
+}
+function closeMenu(fromBack) {
+  var sd = $('#side'); if (!sd) return; var was = sd.classList.contains('open');
+  sd.classList.remove('open'); var sc = $('#scrim'); if (sc) sc.classList.remove('on');
+  if (was && !fromBack) { try { if (history.state && history.state.menu) history.back(); } catch (e) {} }
+}
+window.addEventListener('popstate', function () { closeMenu(true); });
 function go(p) {
   var m = MODS.filter(function (x) { return x.id === p; })[0];
+  closeMenu();
   if (m && !can(m.need)) return toast('This part of the School Manager is not available for your login (' + roleText() + '). Ask the Administrator if you need it.', 1);
   if (m && m.href) { location.href = m.href; return; }
   PAGE = p; ls('thps_page', p); $('#side').classList.remove('open'); render();
