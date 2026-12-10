@@ -1,10 +1,10 @@
-/* THPS SCHOOL MANAGER ONLINE  v15  -  Tom Hoey Primary School, Mougulu, Middle Fly District, W/P
+/* THPS SCHOOL MANAGER ONLINE  v16  -  Tom Hoey Primary School, Mougulu, Middle Fly District, W/P
  * Installable web app (GitHub Pages) using the school Google Sheet (Apps Script web app) as its database.
  * Works offline: every page keeps its last copy on the device and saves wait in an outbox until the network returns.
  * Icons: Microsoft Fluent Emoji (MIT licence). */
 (function () {
 'use strict';
-var VERSION = '15.0';
+var VERSION = '16.0';
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -95,6 +95,7 @@ var MODS = [
   { id: 'Staff', label: 'Teachers', icon: 'teacher', c: C.tch, sub: 'Staff details & postings', need: 'admin' },
   { id: 'Finance', label: 'Finance', icon: 'money_bag', c: C.fin, sub: 'Combined cash book', need: 'admin' },
   { id: 'SchoolReports', label: 'School Reports', icon: 'page_facing_up', c: C.rpt, sub: 'Incident · situational · inspection', need: 'senior' },
+  { id: 'Duty', label: 'Duty Roster', icon: 'clipboard', c: C.adm, sub: 'Who is on duty each week' },
   { id: 'Events', label: 'Admin Routines', icon: 'spiral_calendar', c: C.adm, sub: 'Term dates, events, duties' },
   { id: 'Inventory', label: 'Infrastructure', icon: 'building_construction', c: C.inv, sub: 'Infrastructure, stationery, curriculum', need: 'admin' },
   { id: 'FormsLog', label: 'Other Forms', icon: 'card_index', c: C.oth, sub: 'Forms register', need: 'teacher' }
@@ -123,6 +124,9 @@ var SCHEMA = {
              ['Place', 'Place', 'text'], ['People', 'People involved', 'text'], ['Details', 'What happened / report', 'area', 1], ['Action', 'Action taken', 'area'],
              ['ReportedBy', 'Reported by', 'text'], ['Status', 'Status', ['Open', 'Closed']]],
     cols: [['Date', 'd'], ['Type'], ['Title'], ['Place'], ['ReportedBy', '', 'Reported by'], ['Status']], sort: 'Date' },
+  Duty: { title: 'Duty Roster', icon: 'clipboard', c: C.adm, year: true,
+    fields: [['Date', 'Week starts', 'date', 1], ['EndDate', 'Week ends', 'date'], ['Teacher', 'Teacher(s) on duty', 'text', 1], ['Area', 'Area / duty', ['Gate & grounds', 'Assembly', 'Classrooms', 'Toilets', 'Kitchen / mess', 'Dormitory', 'Sports', 'Other']], ['Notes', 'Notes', 'area']],
+    cols: [['Date', 'd', 'Week starts'], ['EndDate', 'd', 'Week ends'], ['Teacher', '', 'On duty'], ['Area'], ['Notes']], sort: 'Date', asc: true },
   Events: { title: 'Admin Routines – Term Dates, Events & Duties', icon: 'spiral_calendar', c: C.adm, year: true,
     fields: [['Date', 'Date', 'date', 1], ['EndDate', 'End date', 'date'], ['Kind', 'Kind', ['Term date', 'Event', 'Meeting', 'Holiday', 'Duty', 'Inspection']], ['Title', 'Title', 'text', 1], ['Notes', 'Notes', 'area']],
     cols: [['Date', 'd'], ['EndDate', 'd', 'Until'], ['Kind'], ['Title'], ['Notes']], sort: 'Date', asc: true },
@@ -289,7 +293,7 @@ function head(icon, title, crumb, lead) {
     '<div class="p2">TOM HOEY PRIMARY SCHOOL</div><div class="p3">Mougulu, Bedamuni LLG, Middle Fly District, Western Province · School code 71-207</div>' +
     '<div class="p4">' + esc(title) + '</div></div><img src="img/province.png" alt=""></div>' +
     '<div class="pfoot">Printed ' + dt + '  ·  THPS School Manager v' + VERSION + '  ·  Tom Hoey Primary School</div>' +
-    '<div class="crumb noprint">Home  ›  ' + esc(crumb) + '</div><h2 class="ttl">' + ico(icon) + esc(title) + '</h2>' + (lead ? '<p class="lead">' + lead + '</p>' : '');
+    (title === 'Dashboard' ? '' : '<button class="btn noprint" style="background:#F2B705;color:#1a1a1a;font-weight:700;margin-bottom:6px" onclick="THPS.go(\'home\')">&#8592; Back</button>') + '<div class="crumb noprint">Home  ›  ' + esc(crumb) + '</div><h2 class="ttl">' + ico(icon) + esc(title) + '</h2>' + (lead ? '<p class="lead">' + lead + '</p>' : '');
 }
 
 /* ------------------------------------------------------------------ charts (plain SVG) */
@@ -385,12 +389,13 @@ function pageTable(name) {
     var h = head(S.icon, S.title + (S.year ? '  ' + st.year : '') + (st.cat ? ' – ' + st.cat : ''), m.label, (d._offline ? '<span style="color:#b35c00">Offline copy – new entries are kept on this device and upload when the network returns.</span>' : (d.canWrite ? 'Add, change or delete entries. Everything saves to the school database.' : 'You can read this page.')));
     h += summaryFor(name, rows);
     h += '<div class="bar">' + (S.year ? '<select id="tY">' + opts([YEAR - 2, YEAR - 1, YEAR, YEAR + 1], st.year) + '</select>' : '') +
-      '<input id="tQ" placeholder="Search" value="' + esc(st.q) + '">' + (d.canWrite ? '<button class="btn pri" id="tAdd">' + ico('plus') + 'Add</button>' : '') +
+      '<input id="tQ" placeholder="Search" value="' + esc(st.q) + '">' + (d.canWrite ? '<button class="btn pri" id="tAdd">' + ico('plus') + 'Add</button>' : '') + (name === 'Staff' && d.canWrite && MAIN.role === 'Admin' ? '<button class="btn" id="tRead">' + ico('magnifying_glass_tilted_left') + 'Read Photo</button>' : '') +
       '<button class="btn" onclick="print()">' + ico('printer') + 'Print</button><button class="btn" id="tCsv">' + ico('outbox_tray') + 'Export (CSV)</button></div><div id="tList"></div>';
     $('#page').innerHTML = h;
     if ($('#tY')) $('#tY').onchange = function () { st.year = Number(this.value); pageTable(name); };
     $('#tQ').oninput = function () { st.q = this.value; drawTable(name); };
     if ($('#tAdd')) $('#tAdd').onclick = function () { rowForm(name, null); };
+    if ($('#tRead')) $('#tRead').onclick = staffReadPhoto;
     $('#tCsv').onclick = function () { csv(name); };
     $$('[data-cat]').forEach(function (k) { k.onclick = function () { st.cat = st.cat === k.dataset.cat ? '' : k.dataset.cat; pageTable(name); }; });
     if ($('#catAll')) $('#catAll').onclick = function (e) { e.preventDefault(); st.cat = ''; pageTable(name); };
@@ -444,7 +449,7 @@ function drawTable(name) {
   $$('#tList [data-k]').forEach(function (b) { b.onclick = function () { rowForm(name, st.rows.filter(function (r) { return r.Key === b.dataset.k; })[0]); }; });
 }
 function rowForm(name, r) {
-  var S = SCHEMA[name], st = TV[name], isNew = !r, ro = !st.canWrite;
+  var S = SCHEMA[name], st = TV[name], isNew = !r || !!r._new, ro = !st.canWrite;
   r = r ? JSON.parse(JSON.stringify(r)) : {};
   if (isNew && name === 'Inventory' && st.cat) r.Category = st.cat;
   if (isNew) S.fields.forEach(function (f) { if (f[2] === 'date' && f[3]) r[f[0]] = (!S.year || String(st.year) === today().slice(0, 4)) ? today() : st.year + '-01-01'; });
@@ -1173,7 +1178,7 @@ function pageHome(d) {
     k.push(fin ? ['FINANCE BALANCE (YEAR)', money(fin.cash + fin.bank), 'Receipts less payments · ' + fin.year, C.fin, 'bank'] : ['SCHOOL REPORTS', d.reports, 'Saved this year', C.rpt, 'page_facing_up']);
     var h = head('house', 'Dashboard', 'Overview', 'Welcome <b>' + esc(MAIN.name) + '</b> (' + roleText() + ') – choose a module to begin · Active year <b>' + d.year + '</b>' + (d._offline ? ' · <span style="color:#b35c00">offline copy</span>' : ''));
     h += '<div class="kpis">' + k.map(function (x) { return '<div class="kpi" style="--c:' + x[3] + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span>' + ico(x[4]) + '</div>'; }).join('') + '</div>';
-    var groups = [['STUDENTS & ASSESSMENT', C.asm, 'bar_chart', ['assess', 'students', 'schools']], ['TEACHERS & ADMINISTRATION', C.tch, 'teacher', ['Staff', 'Events', 'FormsLog', 'logbook']],
+    var groups = [['STUDENTS & ASSESSMENT', C.asm, 'bar_chart', ['assess', 'students', 'schools']], ['TEACHERS & ADMINISTRATION', C.tch, 'teacher', ['Staff', 'Events', 'Duty', 'FormsLog', 'logbook']],
                   ['FINANCE, REPORTS & INFRASTRUCTURE', C.fin, 'money_bag', ['Finance', 'SchoolReports', 'returns', 'Inventory']]];
     var nextEv = d.events[0], days = nextEv ? Math.round((new Date(nextEv.date) - new Date(today())) / 864e5) : null;
     var main = '<div class="sh" style="--c:' + C.home + '">MODULES</div>' + groups.map(function (g) {
@@ -1623,6 +1628,15 @@ function stuReadPhoto() {
     });
   }, true);
 }
+function staffReadPhoto() {
+  pickPhoto(function (data) {
+    readForm('teacher', data, function (f) {
+      var r = { _new: 1, Name: f.name, Sex: /^f/i.test(f.sex) ? 'F' : /^m/i.test(f.sex) ? 'M' : '', FileNo: f.file_no, Position: f.position, Level: f.level, Phone: f.phone, Email: f.email, Class: f.class, School: f.school, Notes: f.notes };
+      toast('Form read - CHECK every box, then Save.'); rowForm('Staff', r);
+    });
+  }, true);
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var m = $$('.modal'); if (m.length) m[m.length - 1].remove(); } });
 /* ---------- Schools (enrolment per school) ---------- */
 function pageSchools() {
   var yr = (TV.schools = TV.schools || { year: YEAR }).year;
@@ -1738,7 +1752,7 @@ function returnForm(r) {
     '<h4>6: Student discipline record</h4>' + lines('d', 4, ['Name', 'Behaviour', 'Action taken'], di) +
     '<div class="form"><label class="wide">7: Basic stationeries / materials<textarea id="rSt">' + esc(v('Stationery')) + '</textarea></label><label class="wide">8: Teaching &amp; learning (programs / daybooks)<textarea id="rTl">' + esc(v('Teaching')) + '</textarea></label><label class="wide">9: Assessments<textarea id="rAs">' + esc(v('Assessment')) + '</textarea></label></div>' +
     '<p class="muted">' + (isNew ? 'Sent by ' + esc(MAIN.name || '') + ' – the date and time are added when you save.' : 'Sent by ' + esc(r.By || '') + ' · ' + esc(r.Date || '') + ' ' + esc(String(r.At || '').replace('T', ' ').slice(11, 16))) + '</p>' +
-    '<div class="bar"><button class="btn" id="rPh">' + ico('pencil') + 'Add photo of the paper form</button><button class="btn" id="rSee" style="display:' + (isNew ? 'none' : '') + '">' + ico('magnifying_glass_tilted_left') + 'See photo</button><span class="muted" id="rPhN"></span></div>' +
+    '<div class="bar"><button class="btn pri" id="rRead">' + ico('magnifying_glass_tilted_left') + 'Read Photo (fills the form)</button><button class="btn" id="rPh">' + ico('pencil') + 'Add photo of the paper form</button><button class="btn" id="rSee" style="display:' + (isNew ? 'none' : '') + '">' + ico('magnifying_glass_tilted_left') + 'See photo</button><span class="muted" id="rPhN"></span></div>' +
     '<div class="acts">' + (!isNew ? '<button class="btn bad" id="rDel">' + ico('wastebasket') + 'Delete</button><button class="btn" id="rPrt">' + ico('printer') + 'Print</button>' : '') + '<button class="btn" id="rX">Close</button><button class="btn ok" id="rS">' + ico('floppy_disk') + 'Save</button></div></div>';
   document.body.appendChild(m);
   var photo = null, n = function (id) { return Number($('#' + id, m).value) || 0; };
@@ -1748,6 +1762,27 @@ function returnForm(r) {
   $('#rCls', m).onchange = function () { var c = this.value; $('#rSch', m).value = schoolOfCc(c); $('#rSec', m).value = schoolOfCc(c) === 'Tom Hoey' ? 'Primary' : 'Preschool'; $('#rGr', m).value = /^prep/i.test(c) ? 'Prep' : 'Grade ' + c.charAt(0); };
   $('#rX', m).onclick = function () { m.remove(); };
   $('#rPh', m).onclick = function () { pickPhoto(function (d) { smallPhoto(d, 1100, 0.6, function (s) { photo = s; $('#rPhN', m).textContent = 'Photo ready (' + Math.round(s.length / 1024) + ' KB) – it is sent when you save.'; }); }); };
+  $('#rRead', m).onclick = function () {
+    pickPhoto(function (d) {
+      smallPhoto(d, 1100, 0.6, function (s) { photo = s; $('#rPhN', m).textContent = 'Photo ready – it is sent when you save.'; });
+      readForm('returns', d, function (f) {
+        var setv = function (id, v) { if (v !== undefined && v !== '') $('#' + id, m).value = v; };
+        var lc = function (v) { return String(v || '').toLowerCase(); }, ix = MONTH_NAMES.map(lc).indexOf(lc(f.month));
+        if (ix >= 0) $('#rMo', m).value = ix + 1;
+        var sc = String(f.school || ''), cls = $('#rCls', m);
+        if ([].some.call(cls.options, function (o) { return o.value === f.class; })) { cls.value = f.class; cls.onchange(); }
+        else if (sc) { var cc = ccFrom(sc, f.grade, f.class); if ([].some.call(cls.options, function (o) { return o.value === cc; })) { cls.value = cc; cls.onchange(); } }
+        setv('rTe', f.teacher); setv('rFn', f.file_no); setv('rDo', f.days_open); setv('rEm', f.enrol_boys); setv('rEf', f.enrol_girls); setv('rAm', f.att_boys); setv('rAf', f.att_girls);
+        setv('rSt', f.stationery); setv('rTl', f.teaching); setv('rAs', f.assessment);
+        [['t', 'transfers', 3, 3], ['a', 'absent', 5, 4], ['d', 'discipline', 4, 3]].forEach(function (g) {
+          String(f[g[1]] || '').split(/\n/).filter(function (x) { return x.trim(); }).slice(0, g[2]).forEach(function (line, i) {
+            line.split('|').slice(0, g[3]).forEach(function (cell, j) { var el = $('[data-l="' + g[0] + '"][data-i="' + i + '"][data-j="' + j + '"]', m); if (el) el.value = cell.trim(); });
+          });
+        });
+        calc(); toast('Form read - CHECK every box against the paper, then Save.');
+      });
+    });
+  };
   $('#rSee', m).onclick = function () { call('apiRetPhoto', MA(), r.Key).then(function (p) { if (!p.data) return toast('No photo was added to this return.'); openWin('Return photo', 'body{margin:0}img{max-width:100%}', '<img src="' + p.data + '">'); }).catch(function (e) { toast(errText(e), 1); }); };
   var collect = function (id, rows, cols) { var out = []; for (var i = 0; i < rows; i++) { var row = []; for (var j = 0; j < cols; j++) row.push($('[data-l="' + id + '"][data-i="' + i + '"][data-j="' + j + '"]', m).value.trim()); if (row.some(function (x) { return x; })) out.push(row); } return out; };
   var build = function () { return { Key: r.Key || ('R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), Ms: Date.now(), Year: RV.year, Month: Number($('#rMo', m).value), School: $('#rSch', m).value, Sector: $('#rSec', m).value, Grade: $('#rGr', m).value, Class: $('#rCls', m).value,
