@@ -1,10 +1,10 @@
-/* THPS SCHOOL MANAGER ONLINE  v11  -  Tom Hoey Primary School, Mougulu, Middle Fly District, W/P
+/* THPS SCHOOL MANAGER ONLINE  v15  -  Tom Hoey Primary School, Mougulu, Middle Fly District, W/P
  * Installable web app (GitHub Pages) using the school Google Sheet (Apps Script web app) as its database.
  * Works offline: every page keeps its last copy on the device and saves wait in an outbox until the network returns.
  * Icons: Microsoft Fluent Emoji (MIT licence). */
 (function () {
 'use strict';
-var VERSION = '14.0';
+var VERSION = '15.0';
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -87,6 +87,9 @@ var C = { home: '#F2B705', stu: '#0E8A7E', asm: '#1F5FBF', tch: '#6B3FA0', fin: 
 var MODS = [
   { id: 'home', label: 'Dashboard', icon: 'house', c: C.home, sub: 'Overview of the school' },
   { id: 'messages', label: 'Messages', icon: 'envelope_with_arrow', c: '#1E305A', sub: 'Messages & this week\'s schedule' },
+  { id: 'returns', label: 'Class Returns', icon: 'page_facing_up', c: C.rpt, sub: 'Monthly returns – all classes & preschools' },
+  { id: 'logbook', label: 'Logbook', icon: 'ledger', c: C.tch, sub: 'Teachers\' sign-in & sign-out times' },
+  { id: 'schools', label: 'Schools', icon: 'school', c: C.stu, sub: 'Enrolment: Tom Hoey + 3 preschools', need: 'admin' },
   { id: 'students', label: 'Students', icon: 'student', c: C.stu, sub: 'Student database', need: 'admin' },
   { id: 'assess', label: 'Assessment', icon: 'bar_chart', c: C.asm, sub: 'Results, marks entry, ID cards' },
   { id: 'Staff', label: 'Teachers', icon: 'teacher', c: C.tch, sub: 'Staff details & postings', need: 'admin' },
@@ -129,7 +132,7 @@ var SCHEMA = {
     cols: [['Category'], ['Item'], ['Location'], ['Qty', 'n'], ['Condition']], sort: 'Category', asc: true },
   Staff: { title: 'Teachers – Staff Details', icon: 'teacher', c: C.tch,
     fields: [['FileNo', 'File no.', 'text'], ['Name', 'Name', 'text', 1], ['Sex', 'Sex', ['M', 'F']], ['Position', 'Position', 'text'], ['Level', 'Level', 'text'],
-             ['Status', 'Status', ['On posting', 'Not on posting', 'Pool', 'Leave', 'Suspension', 'Transferred']], ['Class', 'Class', 'text'], ['Phone', 'Phone', 'text'], ['Email', 'Email', 'text'], ['Notes', 'Notes', 'area']],
+             ['Status', 'Status', ['On posting', 'Not on posting', 'Pool', 'Leave', 'Suspension', 'Transferred']], ['Class', 'Class', 'text'], ['School', 'School', ['Tom Hoey', 'Kofabi', 'Bubusumabi', 'Mougulu 2']], ['Phone', 'Phone', 'text'], ['Email', 'Email', 'text'], ['Notes', 'Notes', 'area']],
     cols: [['FileNo', '', 'File no.'], ['Name'], ['Sex'], ['Position'], ['Class'], ['Status'], ['Phone']], sort: 'Name', asc: true },
   FormsLog: { title: 'Other Forms – Register', icon: 'card_index', c: C.oth, year: true,
     fields: [['Date', 'Date', 'date', 1], ['Form', 'Form', FORMS, 1], ['Person', 'Teacher / student', 'text', 1], ['Purpose', 'Purpose', 'text'], ['Notes', 'Notes', 'area']],
@@ -227,6 +230,7 @@ function moduleLogout(kind) {
 function signOut(msg) {
   if (OUTBOX.length && !msg && !confirm(OUTBOX.length + ' change(s) are still waiting for the network. They stay on this device. Sign out?')) return;
   if (MAIN) ls('thps_main_' + String(MAIN.user || '').toLowerCase(), MAIN);
+  if (MAIN && ONLINE) { try { call('apiLogSign', MA(), 'out').catch(function () {}); } catch (e) {} }
   if (FIN) ls('thps_fin_tok_last', FIN);
   ls('thpsm_main', null); ls('thpsm_auth', null); ls('thps_fin', null); MAIN = null; AUTH = null; FIN = null; ME = null; AV.d = null; FV.F = null; showLogin(msg);
 }
@@ -246,38 +250,19 @@ function start(d) {
     '<span class="sp"></span><span class="pill" id="pill"></span><span class="pill">' + esc(MAIN.name || MAIN.user) + ' · ' + roleText() + '</span>' +
     '<img src="img/province.png" alt="" style="height:38px"></div><div class="content" id="page"></div></div></div>';
   $$('.nav[data-p]').forEach(function (b) { b.onclick = function () { go(b.dataset.p); }; });
-  $('#bOut').onclick = function () { closeMenu(); signOut(); };
+  $('#bOut').onclick = function () { signOut(); };
   if (!window._modout) { window._modout = 1; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-modout]'); if (b) moduleLogout(b.dataset.modout); }); }
   $('#bSync').onclick = function () { flush().then(function () { render(); toast(OUTBOX.length ? OUTBOX.length + ' change(s) still waiting' : 'Up to date'); }); };
-  // v14.1 phone menu: closes with the X button, a tap outside it, or the phone's Back button
-  if (!document.getElementById('mnuCss')) { var st = document.createElement('style'); st.id = 'mnuCss';
-    st.textContent = '.scrim{display:none}.sideX{display:none}@media (max-width:900px){.scrim{position:fixed;inset:0;background:rgba(15,30,61,.45);z-index:24}.scrim.on{display:block}' +
-      '.side{width:min(82vw,300px)!important}.sideX{display:flex;align-self:flex-end;align-items:center;justify-content:center;width:40px;height:40px;margin:-4px -2px 2px 0;border:0;border-radius:10px;background:#1E305A;color:#fff;font-size:22px;font-weight:700;cursor:pointer}}';
-    document.head.appendChild(st); }
-  $('#side').insertAdjacentHTML('afterbegin', '<button class="sideX" id="sideX" aria-label="Close menu">✕</button>');
-  var oldSc = document.getElementById('scrim'); if (oldSc) oldSc.remove();
-  document.body.insertAdjacentHTML('beforeend', '<div class="scrim" id="scrim"></div>');
-  $('#burger').onclick = function () { $('#side').classList.contains('open') ? closeMenu() : openMenu(); };
-  $('#sideX').onclick = function () { closeMenu(); };
-  $('#scrim').onclick = function () { closeMenu(); };
+  $('#burger').onclick = function () { $('#side').classList.toggle('open'); };
   setOnline(!d._offline);
   flush();
+  var lk = 'thps_in_' + String(MAIN.user || MAIN.name || '') + '_' + today();
+  if (!d._offline && !ls(lk)) call('apiLogSign', MA(), 'in').then(function () { ls(lk, 1); }).catch(function () {});
   startMessages();
   render(d);
 }
-function openMenu() {
-  $('#side').classList.add('open'); var sc = $('#scrim'); if (sc) sc.classList.add('on');
-  try { if (!history.state || !history.state.menu) history.pushState({ menu: 1 }, ''); } catch (e) {}
-}
-function closeMenu(fromBack) {
-  var sd = $('#side'); if (!sd) return; var was = sd.classList.contains('open');
-  sd.classList.remove('open'); var sc = $('#scrim'); if (sc) sc.classList.remove('on');
-  if (was && !fromBack) { try { if (history.state && history.state.menu) history.back(); } catch (e) {} }
-}
-window.addEventListener('popstate', function () { closeMenu(true); });
 function go(p) {
   var m = MODS.filter(function (x) { return x.id === p; })[0];
-  closeMenu();
   if (m && !can(m.need)) return toast('This part of the School Manager is not available for your login (' + roleText() + '). Ask the Administrator if you need it.', 1);
   if (m && m.href) { location.href = m.href; return; }
   PAGE = p; ls('thps_page', p); $('#side').classList.remove('open'); render();
@@ -290,6 +275,9 @@ function render(dash) {
   if (PAGE === 'students') return pageStudents();
   if (PAGE === 'assess') return pageAssess();
   if (PAGE === 'messages') return pageMessages();
+  if (PAGE === 'returns') return pageReturns();
+  if (PAGE === 'logbook') return pageLogbook();
+  if (PAGE === 'schools') return pageSchools();
   if (PAGE === 'Finance') return pageFinance();
   if (PAGE === 'Inventory') return pageInventory();
   if (SCHEMA[PAGE]) return pageTable(PAGE);
@@ -343,12 +331,13 @@ function pageStudents(pre) {
       '<div class="kpi" style="--c:' + C.asm + '"><small>CLASSES</small><b>' + cls.length + '</b><span>' + esc(cls.join(', ')) + '</span>' + ico('school') + '</div>' +
       '<div class="kpi" style="--c:' + C.home + '"><small>ADDED ONLINE</small><b>' + d.students.filter(function (s) { return s.pending; }).length + '</b><span>waiting for Excel</span>' + ico('outbox_tray') + '</div></div>';
     h += '<div class="bar"><select id="sCc"><option value="ALL">All my classes</option>' + cls.map(function (c) { return '<option' + (c === SV.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-      '<input id="sQ" placeholder="Search name or ID" value="' + esc(SV.q) + '"><button class="btn pri" id="sAdd">' + ico('plus') + 'Add student</button><button class="btn" onclick="print()">' + ico('printer') + 'Print list</button></div><div id="sList"></div>';
+      '<input id="sQ" placeholder="Search name or ID" value="' + esc(SV.q) + '"><button class="btn pri" id="sAdd">' + ico('plus') + 'Add student</button>' + (MAIN.role === 'Admin' ? '<button class="btn" id="sRead">' + ico('magnifying_glass_tilted_left') + 'Read Photo</button><button class="btn" id="sScan">' + ico('printer') + 'Blank Scan Form</button>' : '') + '<button class="btn" onclick="print()">' + ico('printer') + 'Print list</button></div><div id="sList"></div>';
     $('#page').innerHTML = (pre ? pre.html : '') + h;
     if (pre) pre.bind();
     $('#sCc').onchange = function () { SV.cc = this.value; drawStudents(); };
     $('#sQ').oninput = function () { SV.q = this.value; drawStudents(); };
     $('#sAdd').onclick = function () { stuForm({ id: '', sur: '', name: '', sex: '', cc: SV.cc !== 'ALL' ? SV.cc : cls[0], status: 'Active', dob: '' }, cls); };
+    if ($('#sRead')) { $('#sRead').onclick = stuReadPhoto; $('#sScan').onclick = printScanForm; }
     drawStudents(cls);
   }).catch(function (e) { $('#page').innerHTML = '<div class="note bad">' + esc(errText(e)) + '</div>'; });
 }
@@ -362,11 +351,12 @@ function drawStudents(cls) {
   $$('#sList [data-e]').forEach(function (b) { b.onclick = function () { stuForm(JSON.parse(JSON.stringify(SV.list.filter(function (s) { return s.id === b.dataset.e; })[0])), cls); }; });
 }
 function opts(arr, v) { return arr.map(function (x) { return '<option' + (String(x) === String(v) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+function stuClasses(cls, cur) { var a = (cls || []).slice(); if (MAIN && MAIN.role === 'Admin') PRE_CODES.forEach(function (c) { if (a.indexOf(c) < 0) a.push(c); }); if (cur && a.indexOf(cur) < 0) a.push(cur); return a; }
 function stuForm(s, cls) {
   var m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = '<div class="box"><h2>' + ico('student') + (s.id ? 'Change ' + esc(s.id) : 'New student') + '</h2><div class="form">' +
     '<label>Surname<input id="fSur" value="' + esc(s.sur) + '" style="text-transform:uppercase"></label><label>Name<input id="fName" value="' + esc(s.name) + '"></label>' +
-    '<label>Sex<select id="fSex"><option></option>' + opts(['M', 'F'], s.sex) + '</select></label><label>Class<select id="fCc">' + opts(cls, s.cc) + '</select></label>' +
+    '<label>Sex<select id="fSex"><option></option>' + opts(['M', 'F'], s.sex) + '</select></label><label>Class<select id="fCc">' + opts(stuClasses(cls, s.cc), s.cc) + '</select></label>' +
     '<label>Status<select id="fSt">' + opts(['Active', 'Left', 'Withdrawn'], s.status || 'Active') + '</select></label><label>Date of birth<input id="fDob" placeholder="dd/mm/yyyy" value="' + esc(s.dob || '') + '"></label></div>' +
     '<div class="acts"><button class="btn" id="fX">Cancel</button><button class="btn ok" id="fS">' + ico('floppy_disk') + 'Save</button></div></div>';
   document.body.appendChild(m);
@@ -1183,8 +1173,8 @@ function pageHome(d) {
     k.push(fin ? ['FINANCE BALANCE (YEAR)', money(fin.cash + fin.bank), 'Receipts less payments · ' + fin.year, C.fin, 'bank'] : ['SCHOOL REPORTS', d.reports, 'Saved this year', C.rpt, 'page_facing_up']);
     var h = head('house', 'Dashboard', 'Overview', 'Welcome <b>' + esc(MAIN.name) + '</b> (' + roleText() + ') – choose a module to begin · Active year <b>' + d.year + '</b>' + (d._offline ? ' · <span style="color:#b35c00">offline copy</span>' : ''));
     h += '<div class="kpis">' + k.map(function (x) { return '<div class="kpi" style="--c:' + x[3] + '"><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span>' + ico(x[4]) + '</div>'; }).join('') + '</div>';
-    var groups = [['STUDENTS & ASSESSMENT', C.asm, 'bar_chart', ['assess', 'students']], ['TEACHERS & ADMINISTRATION', C.tch, 'teacher', ['Staff', 'Events', 'FormsLog']],
-                  ['FINANCE, REPORTS & INFRASTRUCTURE', C.fin, 'money_bag', ['Finance', 'SchoolReports', 'Inventory']]];
+    var groups = [['STUDENTS & ASSESSMENT', C.asm, 'bar_chart', ['assess', 'students', 'schools']], ['TEACHERS & ADMINISTRATION', C.tch, 'teacher', ['Staff', 'Events', 'FormsLog', 'logbook']],
+                  ['FINANCE, REPORTS & INFRASTRUCTURE', C.fin, 'money_bag', ['Finance', 'SchoolReports', 'returns', 'Inventory']]];
     var nextEv = d.events[0], days = nextEv ? Math.round((new Date(nextEv.date) - new Date(today())) / 864e5) : null;
     var main = '<div class="sh" style="--c:' + C.home + '">MODULES</div>' + groups.map(function (g) {
       return '<div class="group" style="--c:' + g[1] + '"><h4>' + ico(g[2]) + g[0] + '</h4><div class="tiles">' + g[3].map(function (id) {
@@ -1546,6 +1536,271 @@ function xlTranscript(d) {
 var XLV = { saps: xlSaps, sass: xlSass, checks: xlChecks, studentdb: xlStudentDb, transcript: xlTranscript,
   next: function (d) { return xlYearList(d, 'next'); }, repeat: function (d) { return xlYearList(d, 'repeat'); }, left: function (d) { return xlYearList(d, 'left'); }, withdrawn: function (d) { return xlYearList(d, 'withdrawn'); } };
 
+/* ================================================================== v15: preschools, Class Monthly Returns, Logbook, Read Photo, message read receipts & replies */
+var PRE_CODES = ['PrepK', '1K', '2K', 'PrepU', '1U', '2U', 'PrepM', '1M', '2M'];
+var SCHOOLS = ['Tom Hoey', 'Kofabi', 'Bubusumabi', 'Mougulu 2'];
+function schoolOfCc(cc) { cc = String(cc || ''); return /^(prep|[1-6])[KUM]$/i.test(cc) ? { K: 'Kofabi', U: 'Bubusumabi', M: 'Mougulu 2' }[cc.slice(-1).toUpperCase()] : 'Tom Hoey'; }
+function ccFrom(school, grade, cls) {
+  var s = String(school || '').toLowerCase(), L = s.indexOf('kofabi') >= 0 ? 'K' : s.indexOf('bubusumabi') >= 0 ? 'U' : s.indexOf('mougulu') >= 0 ? 'M' : '';
+  var g = /prep|elem/i.test(grade) ? 'Prep' : ((String(grade).match(/[1-6]/) || [''])[0]);
+  if (!g) return '';
+  if (L) return g + L;
+  if (g === 'Prep') return 'Prep';
+  var c = String(cls || '').trim().toUpperCase().charAt(0); return g + (/[A-D]/.test(c) ? c : 'A');
+}
+function ymd2dmy(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || ''); }
+/* a photo from the camera or gallery, made small enough to send */
+function pickPhoto(cb, pdfOk) {
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = pdfOk ? 'image/*,application/pdf' : 'image/*';
+  inp.onchange = function () {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    if (/pdf/i.test(f.type)) {
+      if (f.size > 3500000) return toast('That PDF is too big. Use a photo instead.', 1);
+      var r0 = new FileReader(); r0.onload = function () { cb(String(r0.result), f.name); }; r0.readAsDataURL(f); return;
+    }
+    var r = new FileReader();
+    r.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1500 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', 0.78), f.name);
+      };
+      im.onerror = function () { toast('That file is not a photo.', 1); };
+      im.src = String(r.result);
+    };
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+function smallPhoto(dataUrl, maxPx, q, cb) {
+  var im = new Image();
+  im.onload = function () { var k = Math.min(1, maxPx / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', q)); };
+  im.src = dataUrl;
+}
+/* Claude reads the photo (the key is kept in the Google Sheet script, not in this app) */
+function readForm(kind, dataUrl, done) {
+  toast('Reading the form… about 20 seconds');
+  call('apiReadForm', MA(), kind, dataUrl).then(function (r) { done(r.fields || {}); }).catch(function (e) {
+    var m = errText(e);
+    if (/^NOKEY/.test(m) || /reading key/i.test(m)) {
+      var k = prompt('Paste your Anthropic API key (it is kept in your Google Sheet script only):'); if (!k) return;
+      call('apiSetAiKey', MA(), k.trim()).then(function () { readForm(kind, dataUrl, done); }).catch(function (e2) { toast(errText(e2), 1); });
+    } else toast(m === 'No network' ? 'Read Photo needs the internet.' : m, 1);
+  });
+}
+function openWin(title, css, body) {
+  var w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to open this page.', 1); return null; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + body + '</body></html>'); w.document.close(); return w;
+}
+var FORM_CSS = '@page{size:A4;margin:10mm}*{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#000;margin:0}.tools{padding:8px;background:#eee}h1,h2,h3{margin:2px 0;text-align:center}h1{font-size:15px}h2{font-size:18px;color:#1f3864}h3{font-size:12px;font-weight:400}' +
+  '.sec{background:#1f3864;color:#fff;font-weight:700;padding:4px 8px;margin-top:8px}.row{display:flex;border:1px solid #444;border-top:0}.row:first-of-type{border-top:1px solid #444}.l{background:#eaeef6;font-weight:700;padding:6px;width:22%;border-right:1px solid #444;font-size:11px}.v{flex:1;min-height:34px;padding:4px;border-right:1px solid #444;font-size:15px}.v:last-child{border-right:0}.tick{padding:6px 10px;font-weight:700;font-size:14px;flex:1;border-right:1px solid #444}' +
+  'table{width:100%;border-collapse:collapse}td,th{border:1px solid #444;padding:4px;font-size:12px;vertical-align:top}th{background:#eaeef6}.note{font-size:11px;font-style:italic;margin:4px 0}@media print{.tools{display:none}}';
+function printScanForm() {
+  var row = function (a, b, c, d) { return '<div class="row"><div class="l">' + a + '</div><div class="v">' + (b || '') + '</div>' + (c ? '<div class="l">' + c + '</div><div class="v">' + (d || '') + '</div>' : '') + '</div>'; };
+  var bx = '&#9744; ', yn = function (t) { return '<div class="row"><div class="l" style="width:78%;font-weight:400;font-size:12px">' + t + '</div><div class="v" style="text-align:center"></div></div>'; };
+  var h = '<div class="tools"><button onclick="print()">Print</button> <button onclick="close()">Close</button></div>' +
+    '<h1>WESTERN PROVINCIAL ADMINISTRATION</h1><h3>DIVISION OF EDUCATION - MIDDLE FLY DISTRICT</h3><h1>TOM HOEY PRIMARY SCHOOL</h1><h2>STUDENT REGISTRATION FORM</h2>' +
+    '<p class="note">Parent / guardian: write clearly in BLOCK LETTERS with a dark pen, inside the boxes. Tick one box where there are boxes. Do not write outside the boxes - the form is read by scanner / photo.</p>' +
+    '<div class="row"><div class="l">SCHOOL (tick one)</div><div class="tick">' + bx + 'TOM HOEY PRIMARY</div><div class="tick">' + bx + 'KOFABI PRESCHOOL</div><div class="tick">' + bx + 'BUBUSUMABI PRESCHOOL</div><div class="tick" style="border-right:0">' + bx + 'MOUGULU 2 PRESCHOOL</div></div>' +
+    row('YEAR', String(YEAR || ''), 'STUDENT ID', '<i style="font-size:10px;color:#888">(office use only)</i>') +
+    '<div class="sec">SECTION 1: STUDENT PARTICULARS</div>' + row('SURNAME', '', 'GIVEN NAME', '') + row('SEX (M or F)', '', 'DATE OF BIRTH (day / month / year)', '') + row('CHURCH', '', 'PROVINCE', '') + row('DISTRICT', '', 'VILLAGE', '') + row('RESIDENCE', '', 'LIVING WITH', '') +
+    '<div class="sec">SECTION 2: SCHOOL DETAILS</div>' + row('GRADE (Prep / 1 / 2 ...)', '', 'CLASS (A / B / C / D)', '') +
+    '<div class="row"><div class="l">STATUS</div><div class="tick" style="border-right:0">' + bx + 'Continuing &nbsp;&nbsp;&nbsp; ' + bx + 'Repeat &nbsp;&nbsp;&nbsp; ' + bx + 'Transfer in</div></div>' +
+    '<div class="sec">SECTION 3: PARENT / GUARDIAN AGREEMENT  (write YES or NO)</div>' +
+    yn('Willing to attend school outdoor activities?') + yn('Willing to follow and abide by the school rules?') + yn('Willing to attend church activities by ECPNG Mission?') + yn('I agree to pay the Parental Support Fee') + yn('I agree to attend P & C meetings / work') + yn('I agree to discipline my child') + yn('I agree to attend school organised activities') + yn('I agree to pay if I do not attend P & C work') +
+    '<div class="sec">SECTION 4: MEDICAL HISTORY  (any medical condition the child has or had)</div><div class="row"><div class="v" style="min-height:70px"></div></div>' +
+    '<div style="height:8px"></div>' + row('PARENT / GUARDIAN SIGN', '', 'DATE', '') + row('STUDENT SIGN', '', 'DATE', '') + row('APPROVED (Head Teacher)', '', 'DATE', '');
+  openWin('Student Registration Form', FORM_CSS, h);
+}
+
+/* ---------- Students: Read Photo + Scan form ---------- */
+function stuReadPhoto() {
+  pickPhoto(function (data) {
+    readForm('student', data, function (f) {
+      var cc = ccFrom(f.school, f.grade, f.class), s = { id: '', sur: String(f.surname || '').toUpperCase(), name: f.given_name || '', sex: /^f/i.test(f.sex) ? 'F' : /^m/i.test(f.sex) ? 'M' : '', cc: cc, status: 'Active', dob: ymd2dmy(f.dob) };
+      toast('Form read - CHECK every box against the paper, then Save.');
+      stuForm(s, ME.classes || []);
+    });
+  }, true);
+}
+/* ---------- Schools (enrolment per school) ---------- */
+function pageSchools() {
+  var yr = (TV.schools = TV.schools || { year: YEAR }).year;
+  load('schools_' + yr, 'apiSchoolEnrol', MA(), yr).then(function (d) {
+    var h = head('school', 'Enrolment per School ' + d.year, 'Schools', 'Tom Hoey Primary and its three preschools (Kofabi, Bubusumabi, Mougulu 2). Counted from the Student Database.' + (d._offline ? ' <span style="color:#b35c00">Offline copy.</span>' : ''));
+    var gm = 0, gf = 0, body = '';
+    SCHOOLS.forEach(function (k) {
+      var rows = d.schools[k].filter(function (g) { return k === 'Tom Hoey' ? true : /^(Prep|Grade 1|Grade 2)$/.test(g.grade); });
+      var m = rows.reduce(function (t, g) { return t + g.m; }, 0), f = rows.reduce(function (t, g) { return t + g.f; }, 0); gm += m; gf += f;
+      body += '<div class="panel" style="--c:' + C.stu + '"><h3>' + ico('school') + esc(k) + (k === 'Tom Hoey' ? ' Primary School' : ' Preschool') + '</h3><div class="wrap"><table class="tbl"><thead><tr><th>Grade</th><th class="n">Boys</th><th class="n">Girls</th><th class="n">Total</th></tr></thead><tbody>' +
+        rows.map(function (g) { return '<tr><td>' + esc(g.grade) + '</td><td class="n">' + g.m + '</td><td class="n">' + g.f + '</td><td class="n"><b>' + (g.m + g.f) + '</b></td></tr>'; }).join('') +
+        '<tr><td><b>Total</b></td><td class="n"><b>' + m + '</b></td><td class="n"><b>' + f + '</b></td><td class="n"><b>' + (m + f) + '</b></td></tr></tbody></table></div></div>';
+    });
+    h += '<div class="kpis"><div class="kpi" style="--c:' + C.stu + '"><small>ALL SCHOOLS</small><b>' + (gm + gf) + '</b><span>' + gm + ' boys · ' + gf + ' girls</span>' + ico('busts_in_silhouette') + '</div></div>';
+    h += '<div class="bar noprint"><select id="scY">' + opts([YEAR - 2, YEAR - 1, YEAR, YEAR + 1], yr) + '</select><button class="btn" onclick="print()">' + ico('printer') + 'Print</button></div>' + body;
+    $('#page').innerHTML = h;
+    $('#scY').onchange = function () { TV.schools.year = Number(this.value); pageSchools(); };
+  }).catch(function (e) { $('#page').innerHTML = '<div class="note bad">' + esc(errText(e)) + '</div>'; });
+}
+
+/* ---------- Logbook ---------- */
+function logBadge(lg) {
+  if (!lg || !MAIN || MAIN.role !== 'Admin') return;
+  var seen = ls('thps_logseen') || 0, n = lg.events.filter(function (e) { return e.ms > seen; }).length, b = $('.nav[data-p="logbook"]');
+  if (PAGE === 'logbook') { ls('thps_logseen', lg.latestMs || Date.now()); n = 0; }
+  if (b) { var x = $('.badge', b); if (x) x.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="badge">' + n + '</span>'); }
+  if (MSG.logMs && lg.latestMs > MSG.logMs) {
+    var fresh = lg.events.filter(function (e) { return e.ms > MSG.logMs; }).slice(0, 2);
+    if (fresh.length) toast(fresh.map(function (e) { return e.name + ' signed ' + (e.kind === 'IN' ? 'in' : 'out') + ' ' + e.t; }).join(' · '));
+  }
+  MSG.logMs = lg.latestMs;
+}
+var LB = { month: '' };
+function pageLogbook() {
+  var mo = LB.month || today().slice(0, 7);
+  load('logbook_' + mo, 'apiLogbook', MA(), mo).then(function (d) {
+    var adm = d.admin;
+    if (adm) { ls('thps_logseen', (MSG.d && MSG.d.log && MSG.d.log.latestMs) || Date.now()); logBadge(MSG.d && MSG.d.log); }
+    var h = head('ledger', 'Teachers\' Logbook', 'Logbook', adm ? 'Teachers are signed in automatically when they open the School Manager with their own username and password, and signed out when they click <b>Sign out</b>. You get a notice each time.' : 'Your sign-in and sign-out times.' + (d._offline ? ' <span style="color:#b35c00">Offline copy.</span>' : ''));
+    var main = '';
+    if (adm) {
+      var inn = d.roster.filter(function (r) { return r.inNow; }).length, late = d.roster.filter(function (r) { return r.late; }).length;
+      h += '<div class="kpis"><div class="kpi" style="--c:#2E7D32"><small>IN NOW</small><b>' + inn + '</b><span>of ' + d.roster.length + ' teachers</span>' + ico('check_mark_button') + '</div>' +
+        '<div class="kpi" style="--c:#B22222"><small>NOT IN</small><b>' + d.roster.filter(function (r) { return r.status === 'Not in'; }).length + '</b><span>today</span>' + ico('door') + '</div>' +
+        '<div class="kpi" style="--c:#E67E22"><small>LATE TODAY</small><b>' + late + '</b><span>after ' + esc(d.start) + '</span>' + ico('warning') + '</div></div>';
+      main += '<div class="panel" style="--c:' + C.tch + '"><h3>' + ico('busts_in_silhouette') + 'Today – who is in</h3><div class="wrap"><table class="tbl"><thead><tr><th>Teacher</th><th>Class</th><th>School</th><th>Status</th></tr></thead><tbody>' +
+        d.roster.map(function (r) { return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.cls) + '</td><td>' + esc(r.school) + '</td><td>' + (r.inNow ? '<span class="tag" style="background:#e1f4e4">' + esc(r.status) + '</span>' : esc(r.status)) + (r.late ? ' <span class="tag new">late</span>' : '') + '</td></tr>'; }).join('') +
+        (d.roster.length ? '' : '<tr><td colspan="4" class="muted">No teachers with a username yet. Upload from Excel (Upload Online).</td></tr>') + '</tbody></table></div></div>';
+      main += '<div class="panel" style="--c:' + C.tch + '"><h3>' + ico('clipboard') + 'Month summary</h3><div class="wrap"><table class="tbl"><thead><tr><th>Teacher</th><th>Class</th><th class="n">Days present</th><th class="n">Late</th><th class="n">Hours</th></tr></thead><tbody>' +
+        d.summary.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.cls) + '</td><td class="n">' + r.days + '</td><td class="n">' + r.late + '</td><td class="n">' + r.hours + '</td></tr>'; }).join('') + (d.summary.length ? '' : '<tr><td colspan="5" class="muted">Nothing this month.</td></tr>') + '</tbody></table></div></div>';
+    }
+    main += '<div class="panel" style="--c:' + C.tch + '"><h3>' + ico('ledger') + 'Sign-ins and sign-outs</h3><div class="wrap"><table class="tbl"><thead><tr><th>Date</th>' + (adm ? '<th>Teacher</th><th>Class</th>' : '') + '<th>In</th><th>Out</th><th class="n">Hours</th><th>Note</th></tr></thead><tbody>' +
+      d.rows.map(function (r) { return '<tr><td>' + fmtDate(r.date) + '</td>' + (adm ? '<td>' + esc(r.name) + '</td><td>' + esc(r.cls) + '</td>' : '') + '<td>' + esc(r.tin) + (r.late ? ' <span class="tag new">late</span>' : '') + '</td><td>' + esc(r.tout) + '</td><td class="n">' + (r.hours === '' ? '' : r.hours) + '</td><td>' + esc(r.note) + '</td></tr>'; }).join('') +
+      (d.rows.length ? '' : '<tr><td colspan="7" class="muted">Nothing this month.</td></tr>') + '</tbody></table></div></div>';
+    var side = adm ? '<div class="panel" style="--c:' + C.tch + '"><h3>' + ico('gear') + 'Logbook settings</h3><label class="muted">Start time (late after 5 min)</label><input id="lbStart" value="' + esc(d.start) + '" style="width:100%;margin:4px 0 8px">' +
+      '<label class="muted">Email me at each sign-in / sign-out</label><select id="lbMail" style="width:100%;margin:4px 0 8px">' + opts(['Yes', 'No'], /^y/i.test(d.email) ? 'Yes' : 'No') + '</select><button class="btn ok" id="lbSave">' + ico('floppy_disk') + 'Save</button></div>' : '';
+    h += '<div class="bar noprint"><input type="month" id="lbM" value="' + esc(mo) + '"><button class="btn" onclick="print()">' + ico('printer') + 'Print</button></div>';
+    $('#page').innerHTML = h + (side ? lay(side, main) : main);
+    $('#lbM').onchange = function () { LB.month = this.value; pageLogbook(); };
+    if ($('#lbSave')) $('#lbSave').onclick = function () { call('apiSaveSettings', MA(), { LogStart: $('#lbStart').value.trim(), LogEmail: $('#lbMail').value }).then(function () { toast('Saved'); pageLogbook(); }).catch(function (e) { toast(errText(e), 1); }); };
+  }).catch(function (e) { $('#page').innerHTML = '<div class="note bad">' + esc(errText(e)) + '</div>'; });
+}
+
+/* ---------- Class Monthly Returns ---------- */
+var RV = { year: null, month: null };
+var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function jparse(s) { try { var a = JSON.parse(s); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function pageReturns() {
+  RV.year = RV.year || YEAR; RV.month = RV.month || (new Date().getMonth() + 1);
+  load('returns_' + RV.year, 'apiTable', MA(), 'Returns', RV.year).then(function (d) {
+    var rows = d.rows.slice();
+    OUTBOX.filter(function (o) { return o.name === 'Returns'; }).forEach(function (o) { rows = rows.filter(function (r) { return r.Key !== o.rec.Key; }); if (!o.del) { var r = JSON.parse(JSON.stringify(o.rec)); r._wait = true; rows.push(r); } });
+    RV.rows = rows;
+    var mine = rows.filter(function (r) { return Number(r.Month) === RV.month; }), adm = MAIN.role === 'Admin';
+    var h = head('page_facing_up', 'Class Monthly Returns', 'Class Returns', 'Each class teacher fills this form once a month (Tom Hoey and the three preschools). Every return keeps the teacher\'s name, the date and the time.' + (d._offline ? ' <span style="color:#b35c00">Offline copy – a new return is kept on this device and uploads when the network returns.</span>' : ''));
+    h += '<div class="bar"><select id="rvY">' + opts([YEAR - 1, YEAR, YEAR + 1], RV.year) + '</select><select id="rvM">' + MONTH_NAMES.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === RV.month ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' +
+      '<button class="btn pri" id="rvNew">' + ico('plus') + 'New return</button><button class="btn" onclick="print()">' + ico('printer') + 'Print</button></div>';
+    if (adm || (ME.classes && ME.classes.length)) {
+      var cls = (ME.classes || []).slice().sort(function (a, b) { return (schoolOfCc(a) + a).localeCompare(schoolOfCc(b) + b); });
+      h += '<div class="panel" style="--c:' + C.rpt + '"><h3>' + ico('clipboard') + 'Received / missing – ' + MONTH_NAMES[RV.month - 1] + ' ' + RV.year + '</h3><div class="wrap"><table class="tbl"><thead><tr><th>School</th><th>Class</th><th>Teacher</th><th>Status</th></tr></thead><tbody>' +
+        cls.map(function (c) { var r = mine.filter(function (x) { return x.Class === c; })[0]; return '<tr><td>' + esc(schoolOfCc(c)) + '</td><td>' + esc(c) + '</td><td>' + esc(r ? r.Teacher : '') + '</td><td>' + (r ? '<span class="tag" style="background:#e1f4e4">RECEIVED</span>' : '<span class="tag new">MISSING</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    }
+    h += '<div class="panel" style="--c:' + C.rpt + '"><h3>' + ico('page_facing_up') + 'Returns for ' + MONTH_NAMES[RV.month - 1] + '</h3><div class="wrap"><table class="tbl"><thead><tr><th>School</th><th>Class</th><th>Teacher</th><th class="n">Enrolled</th><th class="n">Attendance</th><th>Sent</th><th class="noprint"></th></tr></thead><tbody>' +
+      mine.map(function (r) { var at = String(r.At || ''); return '<tr><td>' + esc(r.School) + '</td><td>' + esc(r.Class) + '</td><td>' + esc(r.Teacher) + '</td><td class="n">' + ((Number(r.EnrolM) || 0) + (Number(r.EnrolF) || 0)) + '</td><td class="n">' + ((Number(r.AttM) || 0) + (Number(r.AttF) || 0)) + '</td><td>' + esc(r.Date) + (at ? ' <small class="muted">' + esc(at.replace('T', ' ').slice(11, 16)) + '</small>' : '') + (r._wait ? ' <span class="tag new">waiting</span>' : '') + '</td><td class="noprint"><button class="btn" data-rv="' + esc(r.Key) + '">' + ico('pencil') + 'Open</button></td></tr>'; }).join('') +
+      (mine.length ? '' : '<tr><td colspan="7" class="muted">No returns for this month yet.</td></tr>') + '</tbody></table></div></div>';
+    $('#page').innerHTML = h;
+    $('#rvY').onchange = function () { RV.year = Number(this.value); pageReturns(); };
+    $('#rvM').onchange = function () { RV.month = Number(this.value); pageReturns(); };
+    $('#rvNew').onclick = function () { returnForm(null); };
+    $$('[data-rv]').forEach(function (b) { b.onclick = function () { returnForm(RV.rows.filter(function (r) { return r.Key === b.dataset.rv; })[0]); }; });
+  }).catch(function (e) { $('#page').innerHTML = '<div class="note bad">' + esc(errText(e)) + '</div>'; });
+}
+function returnForm(r) {
+  var isNew = !r; r = r ? JSON.parse(JSON.stringify(r)) : {};
+  var cls = (ME.classes || []).slice(); if (MAIN.role === 'Admin') PRE_CODES.forEach(function (c) { if (cls.indexOf(c) < 0) cls.push(c); });
+  var firstCls = r.Class || cls[0] || '';
+  var v = function (k, d) { return r[k] == null || r[k] === '' ? (d == null ? '' : d) : r[k]; };
+  var tr = jparse(r.Transfers), ab = jparse(r.Absent), di = jparse(r.Discipline);
+  var lines = function (id, n, cols, data) { var o = '<table class="tbl"><thead><tr><th>No</th>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
+    for (var i = 0; i < n; i++) { o += '<tr><td>' + (i + 1) + '</td>' + cols.map(function (c, j) { return '<td><input data-l="' + id + '" data-i="' + i + '" data-j="' + j + '" value="' + esc((data[i] || [])[j] || '') + '" style="width:100%"></td>'; }).join('') + '</tr>'; }
+    return o + '</tbody></table>'; };
+  var m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="box" style="max-width:860px"><h2>' + ico('page_facing_up') + 'Class Monthly Return</h2><div class="form">' +
+    '<label>Sector<select id="rSec">' + opts(['Primary', 'Preschool'], v('Sector', schoolOfCc(firstCls) === 'Tom Hoey' ? 'Primary' : 'Preschool')) + '</select></label>' +
+    '<label>Class<select id="rCls">' + opts(cls, firstCls) + '</select></label>' +
+    '<label>School<select id="rSch">' + opts(SCHOOLS, v('School', schoolOfCc(firstCls))) + '</select></label><label>Grade<select id="rGr">' + opts(['Prep', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6'], v('Grade', /^prep/i.test(firstCls) ? 'Prep' : firstCls ? 'Grade ' + firstCls.charAt(0) : '')) + '</select></label>' +
+    '<label>Month<select id="rMo">' + MONTH_NAMES.map(function (x, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === Number(v('Month', RV.month)) ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><label>Days open<input id="rDo" type="number" value="' + esc(v('DaysOpen')) + '"></label>' +
+    '<label>Teacher<input id="rTe" value="' + esc(v('Teacher', MAIN.name === 'Teacher' ? '' : MAIN.name)) + '"></label><label>File no.<input id="rFn" value="' + esc(v('FileNo')) + '"></label>' +
+    '<div class="wide"><b>1: Enrolment</b></div><label>Boys<input id="rEm" type="number" value="' + esc(v('EnrolM')) + '"></label><label>Girls<input id="rEf" type="number" value="' + esc(v('EnrolF')) + '"></label><label>Total<input id="rEt" disabled></label>' +
+    '<div class="wide"><b>2: Attendance (total days present)</b></div><label>Boys<input id="rAm" type="number" value="' + esc(v('AttM')) + '"></label><label>Girls<input id="rAf" type="number" value="' + esc(v('AttF')) + '"></label><label>Total<input id="rAt" disabled></label>' +
+    '<div class="wide"><b>3: Average attendance (worked out)</b></div><label>Boys<input id="rVm" disabled></label><label>Girls<input id="rVf" disabled></label><label>Total<input id="rVt" disabled></label></div>' +
+    '<h4>4: Student transfer in/out</h4>' + lines('t', 3, ['Name', 'Reason', 'In / Out'], tr) + '<h4>5: Absenteeism (frequent, more than 5 days)</h4>' + lines('a', 5, ['Name', 'Days absent', 'Reasons', 'Action taken'], ab) +
+    '<h4>6: Student discipline record</h4>' + lines('d', 4, ['Name', 'Behaviour', 'Action taken'], di) +
+    '<div class="form"><label class="wide">7: Basic stationeries / materials<textarea id="rSt">' + esc(v('Stationery')) + '</textarea></label><label class="wide">8: Teaching &amp; learning (programs / daybooks)<textarea id="rTl">' + esc(v('Teaching')) + '</textarea></label><label class="wide">9: Assessments<textarea id="rAs">' + esc(v('Assessment')) + '</textarea></label></div>' +
+    '<p class="muted">' + (isNew ? 'Sent by ' + esc(MAIN.name || '') + ' – the date and time are added when you save.' : 'Sent by ' + esc(r.By || '') + ' · ' + esc(r.Date || '') + ' ' + esc(String(r.At || '').replace('T', ' ').slice(11, 16))) + '</p>' +
+    '<div class="bar"><button class="btn" id="rPh">' + ico('pencil') + 'Add photo of the paper form</button><button class="btn" id="rSee" style="display:' + (isNew ? 'none' : '') + '">' + ico('magnifying_glass_tilted_left') + 'See photo</button><span class="muted" id="rPhN"></span></div>' +
+    '<div class="acts">' + (!isNew ? '<button class="btn bad" id="rDel">' + ico('wastebasket') + 'Delete</button><button class="btn" id="rPrt">' + ico('printer') + 'Print</button>' : '') + '<button class="btn" id="rX">Close</button><button class="btn ok" id="rS">' + ico('floppy_disk') + 'Save</button></div></div>';
+  document.body.appendChild(m);
+  var photo = null, n = function (id) { return Number($('#' + id, m).value) || 0; };
+  var calc = function () { var dO = n('rDo'); $('#rEt', m).value = n('rEm') + n('rEf'); $('#rAt', m).value = n('rAm') + n('rAf');
+    $('#rVm', m).value = dO ? Math.round(n('rAm') / dO * 100) / 100 : ''; $('#rVf', m).value = dO ? Math.round(n('rAf') / dO * 100) / 100 : ''; $('#rVt', m).value = dO ? Math.round((n('rAm') + n('rAf')) / dO * 100) / 100 : ''; };
+  ['rDo', 'rEm', 'rEf', 'rAm', 'rAf'].forEach(function (id) { $('#' + id, m).oninput = calc; }); calc();
+  $('#rCls', m).onchange = function () { var c = this.value; $('#rSch', m).value = schoolOfCc(c); $('#rSec', m).value = schoolOfCc(c) === 'Tom Hoey' ? 'Primary' : 'Preschool'; $('#rGr', m).value = /^prep/i.test(c) ? 'Prep' : 'Grade ' + c.charAt(0); };
+  $('#rX', m).onclick = function () { m.remove(); };
+  $('#rPh', m).onclick = function () { pickPhoto(function (d) { smallPhoto(d, 1100, 0.6, function (s) { photo = s; $('#rPhN', m).textContent = 'Photo ready (' + Math.round(s.length / 1024) + ' KB) – it is sent when you save.'; }); }); };
+  $('#rSee', m).onclick = function () { call('apiRetPhoto', MA(), r.Key).then(function (p) { if (!p.data) return toast('No photo was added to this return.'); openWin('Return photo', 'body{margin:0}img{max-width:100%}', '<img src="' + p.data + '">'); }).catch(function (e) { toast(errText(e), 1); }); };
+  var collect = function (id, rows, cols) { var out = []; for (var i = 0; i < rows; i++) { var row = []; for (var j = 0; j < cols; j++) row.push($('[data-l="' + id + '"][data-i="' + i + '"][data-j="' + j + '"]', m).value.trim()); if (row.some(function (x) { return x; })) out.push(row); } return out; };
+  var build = function () { return { Key: r.Key || ('R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), Ms: Date.now(), Year: RV.year, Month: Number($('#rMo', m).value), School: $('#rSch', m).value, Sector: $('#rSec', m).value, Grade: $('#rGr', m).value, Class: $('#rCls', m).value,
+    Teacher: $('#rTe', m).value.trim(), FileNo: $('#rFn', m).value.trim(), DaysOpen: n('rDo'), EnrolM: n('rEm'), EnrolF: n('rEf'), AttM: n('rAm'), AttF: n('rAf'), Transfers: JSON.stringify(collect('t', 3, 3)), Absent: JSON.stringify(collect('a', 5, 4)), Discipline: JSON.stringify(collect('d', 4, 3)),
+    Stationery: $('#rSt', m).value.trim(), Teaching: $('#rTl', m).value.trim(), Assessment: $('#rAs', m).value.trim(), Date: today() + ' ' + new Date().toTimeString().slice(0, 5).replace(/ .*/, '') }; };
+  if ($('#rPrt', m)) $('#rPrt', m).onclick = function () { printReturn(build()); };
+  if ($('#rDel', m)) $('#rDel', m).onclick = function () { if (!confirm('Delete this return?')) return; m.remove(); sendRow('Returns', { Key: r.Key, _del: true }, true, function () { pageReturns(); }); };
+  $('#rS', m).onclick = function () {
+    var rec = build();
+    if (!rec.Teacher) return toast('Type the teacher\'s name.', 1);
+    if (!rec.Class) return toast('Choose the class.', 1);
+    if (!rec.DaysOpen) return toast('Type the days open.', 1);
+    rec.Date = today() + ' ' + new Date().toTimeString().slice(0, 5);
+    m.remove();
+    sendRow('Returns', rec, false, function (wait) {
+      pageReturns();
+      if (!wait && photo) call('apiSetRetPhoto', MA(), rec.Key, photo).then(function () { toast('Photo saved'); }).catch(function (e) { toast('Photo not saved: ' + errText(e), 1); });
+      else if (wait && photo) toast('The photo needs the internet – add it again when you are online.', 1);
+    });
+  };
+}
+function printReturn(r) {
+  var T = jparse(r.Transfers), A = jparse(r.Absent), D = jparse(r.Discipline), N2 = function (x) { return Number(x) || 0; };
+  var tb = function (hd, rows, n) { var o = '<table><tr><th>No</th>' + hd.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>'; for (var i = 0; i < Math.max(n, rows.length); i++) o += '<tr><td>' + (i + 1) + '</td>' + hd.map(function (x, j) { return '<td>' + esc((rows[i] || [])[j] || '') + '</td>'; }).join('') + '</tr>'; return o + '</table>'; };
+  var dO = N2(r.DaysOpen), av = function (a) { return dO ? Math.round(a / dO * 100) / 100 : ''; };
+  openWin('Class Monthly Returns', FORM_CSS, '<div class="tools"><button onclick="print()">Print</button> <button onclick="close()">Close</button></div><h3>71 - 207: TOM HOEY PRIMARY SCHOOL</h3><h2>CLASS MONTHLY RETURNS</h2>' +
+    '<table><tr><td>Sector: <b>' + esc(r.Sector) + '</b></td><td>School: <b>' + esc(r.School) + '</b></td></tr><tr><td>Grade: <b>' + esc(r.Grade) + '</b> &nbsp; Class: <b>' + esc(r.Class) + '</b></td><td>Teacher: <b>' + esc(r.Teacher) + '</b> &nbsp; File#: ' + esc(r.FileNo) + '</td></tr><tr><td>Month: <b>' + MONTH_NAMES[(Number(r.Month) || 1) - 1] + ' ' + esc(r.Year) + '</b></td><td>Days open: <b>' + dO + '</b></td></tr></table>' +
+    '<div class="sec">1: ENROLMENT / 2: ATTENDANCE / 3: AV. ATTENDANCE</div><table><tr><th></th><th>M</th><th>F</th><th>T</th></tr><tr><td>Enrolment</td><td>' + N2(r.EnrolM) + '</td><td>' + N2(r.EnrolF) + '</td><td>' + (N2(r.EnrolM) + N2(r.EnrolF)) + '</td></tr><tr><td>Attendance</td><td>' + N2(r.AttM) + '</td><td>' + N2(r.AttF) + '</td><td>' + (N2(r.AttM) + N2(r.AttF)) + '</td></tr><tr><td>Av. attendance</td><td>' + av(N2(r.AttM)) + '</td><td>' + av(N2(r.AttF)) + '</td><td>' + av(N2(r.AttM) + N2(r.AttF)) + '</td></tr></table>' +
+    '<div class="sec">4: STUDENT TRANSFER IN/OUT</div>' + tb(['Name', 'Reason', 'In / Out'], T, 3) + '<div class="sec">5: ABSENTEEISM (more than 5 days)</div>' + tb(['Name', 'Days absent', 'Reasons', 'Action taken'], A, 5) + '<div class="sec">6: DISCIPLINE RECORD</div>' + tb(['Name', 'Behaviour', 'Action taken'], D, 4) +
+    '<div class="sec">7: BASIC STATIONERIES / MATERIALS</div><p>' + esc(r.Stationery) + '</p><div class="sec">8: TEACHING &amp; LEARNING</div><p>' + esc(r.Teaching) + '</p><div class="sec">9: ASSESSMENTS</div><p>' + esc(r.Assessment) + '</p><p>Class teacher: <b>' + esc(r.Teacher) + '</b> &nbsp;&nbsp; Date sent: ' + esc(r.Date) + '</p>');
+}
+
+/* ---------- Messages: who has read, and replies ---------- */
+function msgCard2(m, replies, st) {
+  var rep = (replies[m.key] || []).sort(function (a, b) { return a.ms - b.ms; });
+  var rc = '';
+  if (st && st[m.key]) {
+    var ppl = st[m.key].people, rd = ppl.filter(function (p) { return p.read; }), nr = ppl.filter(function (p) { return !p.read; });
+    rc = '<div class="rcpt"><b>Read by ' + rd.length + ' of ' + ppl.length + '</b>' + (rd.length ? ' · ' + rd.map(function (p) { return '<span title="' + esc(p.ms > 1 ? new Date(p.ms).toLocaleString('en-AU') : '') + '">' + esc(p.name) + '</span>'; }).join(', ') : '') + (nr.length ? '<br><span class="muted">Not yet: ' + nr.map(function (p) { return esc(p.name); }).join(', ') + '</span>' : '') + '</div>';
+  }
+  return '<div class="msg' + (m.read ? '' : ' unread') + '" style="--c:' + (m.mine ? '#7A4E2D' : '#1E305A') + '"><h4>' + ico('envelope_with_arrow') + esc(m.title) + (m.read ? '' : ' <span class="tag new">new</span>') + '</h4>' +
+    '<div class="meta">From <b>' + esc(m.fromName || m.from) + '</b> to <b>' + esc(m.to) + '</b> · ' + fmtDate(m.date) + '</div><p>' + esc(m.body) + '</p>' + rc +
+    rep.map(function (x) { return '<div class="reply' + (x.read ? '' : ' unread') + '"><div class="meta"><b>' + esc(x.fromName || x.from) + '</b> replied · ' + fmtDate(x.date) + (x.read ? '' : ' <span class="tag new">new</span>') + '</div>' + esc(x.body) + '</div>'; }).join('') +
+    '<div style="text-align:right"><button class="btn" data-mrep="' + esc(m.key) + '" style="padding:4px 10px;font-size:12px">' + ico('envelope_with_arrow') + 'Reply</button> ' +
+    (m.mine || (ME && ME.admin) ? '<button class="btn" data-mdel="' + esc(m.key) + '" style="padding:4px 10px;font-size:12px">' + ico('wastebasket') + 'Delete</button>' : '') + '</div></div>';
+}
+function replyForm(key) {
+  formModal('Reply', 'envelope_with_arrow', [['body', 'Your reply', 'area', 1]], {}, { canWrite: true, note: 'Your reply goes back to the person who wrote the message.', onSave: function (o) {
+    call('apiPostMessage', msgAuth(), { replyTo: key, body: o.body, key: 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) })
+      .then(function () { toast('Reply sent'); pageMessages(); }).catch(function (e) { toast(errText(e) === 'No network' ? 'Sending a reply needs the internet.' : 'Not sent: ' + errText(e), 1); });
+  } });
+}
+
 /* ------------------------------------------------------------------ MESSAGES & THIS WEEK'S SCHEDULE (notifications) */
 var MSG = { d: null, unread: 0, timer: null };
 function msgAuth() { return AUTH && AUTH.user ? AUTH : MA(); }
@@ -1577,7 +1832,7 @@ function checkMessages(first) {
   if (!MAIN) return Promise.resolve();
   return call('apiMessages', msgAuth()).then(function (d) {
     var before = MSG.d ? MSG.d.messages.filter(function (m) { return !m.read; }).map(function (m) { return m.key; }) : null;
-    MSG.d = d; ls(ckey('msgs'), d); setBadge(d.unread);
+    MSG.d = d; ls(ckey('msgs'), d); setBadge(d.unread); if (d.log) logBadge(d.log);
     if ($('#homeMsg')) { $('#homeMsg').innerHTML = homeMsgPanel(); $$('#homeMsg [data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; }); }
     var fresh = d.messages.filter(function (m) { return !m.read && (!before || before.indexOf(m.key) < 0); });
     if (fresh.length && (first || before)) {
@@ -1588,12 +1843,13 @@ function checkMessages(first) {
 }
 function startMessages() { if (MSG.timer) clearInterval(MSG.timer); checkMessages(true); MSG.timer = setInterval(function () { checkMessages(false); }, 4 * 60000); }
 function pageMessages() {
-  var draw = function (d) {
+  var draw = function (d, st) {
     var unread = d.messages.filter(function (m) { return !m.read; }).map(function (m) { return m.key; });
     var h = head('envelope_with_arrow', 'Messages & This Week', 'Messages', 'Messages from the Head Teacher and staff, and the term dates, events and duties for this week and next. ' + (d._offline ? '<span style="color:#b35c00">Offline copy.</span>' : ''));
     var main = '<div class="panel" style="--c:#1E305A"><h3>' + ico('spiral_calendar') + 'This week\'s schedule</h3>' + weekGrid(d.week) + '<p class="muted" style="font-size:12px;margin:6px 0 0">Add term dates, events and duties in <b>Admin Routines</b>.</p></div>';
     main += '<div class="bar"><button class="btn pri" id="mNew">' + ico('plus') + 'New message</button><button class="btn" id="mBell">' + ico('warning') + 'Notifications on this device</button><span class="muted">' + d.messages.length + ' messages · ' + unread.length + ' new</span></div>';
-    main += d.messages.length ? d.messages.map(msgCard).join('') : '<p class="muted">No messages yet.</p>';
+    var replies = {}, tops = d.messages.filter(function (m) { if (m.replyTo) { (replies[m.replyTo] = replies[m.replyTo] || []).push(m); return false; } return true; });
+    main += tops.length ? tops.map(function (m) { return msgCard2(m, replies, st); }).join('') : '<p class="muted">No messages yet.</p>';
     var side = '<div class="panel" style="--c:#1E305A"><h3>' + ico('clipboard') + 'Summary</h3>' + kvTable([['Signed in as', esc(d.name || d.user)], ['New messages', unread.length], ['All messages', d.messages.length], ['Events this week', d.week ? d.week.events.filter(function (e) { return e.date < new Date(new Date(d.week.from).getTime() + 7 * 864e5).toISOString().slice(0, 10); }).length : 0]]) + '</div>' +
       shortcuts([['data-go="Events"', 'spiral_calendar', 'Admin Routines'], ['data-go="home"', 'house', 'Main Home'], ['onclick="print()"', 'printer', 'Print']], '#1E305A');
     $('#page').innerHTML = h + lay(side, main);
@@ -1603,10 +1859,15 @@ function pageMessages() {
       if (!window.Notification) return toast('This browser cannot show notifications. Messages still show here with a red number.', 1);
       Notification.requestPermission().then(function (p) { toast(p === 'granted' ? 'Notifications are on for this device.' : 'Notifications are off. Messages still show here.'); });
     };
+    $$('[data-mrep]').forEach(function (b) { b.onclick = function () { replyForm(b.dataset.mrep); }; });
     $$('[data-mdel]').forEach(function (b) { b.onclick = function () { if (!confirm('Delete this message for everyone?')) return; call('apiDeleteMessage', msgAuth(), b.dataset.mdel).then(function () { toast('Deleted'); pageMessages(); }).catch(function (e) { toast(errText(e), 1); }); }; });
     if (unread.length && !d._offline) call('apiReadMessages', msgAuth(), unread).then(function () { setBadge(0); if (MSG.d) MSG.d.messages.forEach(function (m) { m.read = true; }); }).catch(function () {});
   };
-  load('msgs', 'apiMessages', msgAuth()).then(function (d) { MSG.d = d; draw(d); }).catch(function (e) { $('#page').innerHTML = '<div class="note bad">' + esc(errText(e)) + '</div>'; });
+  load('msgs', 'apiMessages', msgAuth()).then(function (d) {
+    MSG.d = d;
+    if (d.admin && !d._offline) return call('apiMsgStatus', msgAuth()).catch(function () { return null; }).then(function (st) { draw(d, st); });
+    draw(d, null);
+  }).catch(function (e) { $('#page').innerHTML = '<div class="note bad">' + esc(errText(e)) + '</div>'; });
 }
 function msgForm(d) {
   formModal('New message', 'envelope_with_arrow', [['to', 'Send to', d.to, 1], ['title', 'Title', 'text', 1], ['body', 'Message', 'area', 1], ['email', 'Also send by email', ['No', 'Yes']]], { to: 'Teachers', email: 'Yes' }, {

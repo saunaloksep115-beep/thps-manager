@@ -328,3 +328,7 @@ html,body{background:var(--bg);color:var(--ink)}
 @media (max-width:900px){.content{padding:12px}.bar{padding:6px}}
 @media (max-width:900px){.top h1{font-size:15px;white-space:nowrap}.top>div{min-width:0;overflow:hidden}.ttl{font-size:20px}}
 @media (max-width:900px){.app{grid-template-columns:1fr}}
+.rcpt{margin-top:6px;padding:6px 8px;background:#eef3fb;border-radius:8px;font-size:12.5px}
+.reply{margin:8px 0 0 16px;padding:6px 10px;border-left:3px solid #9fb3d9;background:#f6f8fc;border-radius:0 8px 8px 0;white-space:pre-wrap}
+.reply.unread{background:#fff8e6}
+@media print{.rcpt{display:none}}
