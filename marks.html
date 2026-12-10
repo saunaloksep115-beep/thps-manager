@@ -134,6 +134,7 @@ table.g td.tot{background:#EEF3FA;color:var(--dark)}
 </head>
 <body>
 <header>
+  <a class="hbtn" href="./" style="text-decoration:none;background:#F2B705;color:#1a1a1a;border-color:#F2B705;font-weight:700">&#8592; Back</a>
   <img id="hLogo" alt="School logo">
   <div class="brand"><b id="hSchool">THPS Marks Online</b><small id="hSub">SARRS Marks Entry · works online and offline</small></div>
   <button class="pill off" id="pill" title="Click to upload now"><i></i><span id="pillT">Starting…</span></button>
@@ -257,6 +258,7 @@ function doLogin(){
 }
 function hash(s){var h=5381;s=String(s)+'|thps';for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)}
 function signOut(){
+  if(!confirm('Sign out of Marks? (To go back to the School Manager, click the yellow Back button instead.)'))return;
   if(Q.length&&!confirm(Q.length+' mark(s) are not uploaded yet. They stay safe on this device and upload next time you sign in. Sign out?'))return;
   ls('thpsm_auth',null);AUTH=null;DATA=null;Q=[];showLogin();
 }
